@@ -55,18 +55,64 @@ scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:tmp/"
 )
 ```
 
-カーネルリリースを、手順1で配置したモジュールのディレクトリ名に合わせる。
-例の `6.18.3` は新しいカーネルのリリースに置き換える。initramfsは別名で生成する。
+<a id="build-ftpm-ima-initrd"></a>
+### 配置済みのカーネルに合わせて早期登録用initrdを作る
 
-```sh
-KREL=6.18.3
-sudo mkinitramfs -o "/boot/initrd.img-$KREL-ftpm-ima" "$KREL"
-lsinitramfs "/boot/initrd.img-$KREL-ftpm-ima" |
-  grep -E 'jupiter2-ftpm|tpm_ftpm_tee[.]ko'
+READMEの標準構成では、通常bundleを実機へ展開し、`tools/install-linux.sh` で
+Image、モジュール、`/boot/config-<release>-keystone` を配置してから、以下を実機で実行する。
+カーネルリリースはbundleの `kernelrelease.txt` から取得する。
+通常の `initrd.img-<release>` の生成はこの起動には不要。
+
+initramfs-toolsは `/boot/config-<release>` を参照する。このファイルが旧ビルドのもので
+`cmp` に差分が出ていた場合も、まずbundleと配置済みのImage、`-keystone` 付きconfig、
+Keystoneドライバーの組を照合する。一致したら、旧configに番号付きバックアップを作って
+新しい設定を標準名に配置する。
+
+```bash
+(
+    set -eu
+    set -o pipefail
+    BUNDLE="${BUNDLE:-$HOME/tmp/bundle}"
+    KREL=$(cat "$BUNDLE/kernelrelease.txt")
+    case "$KREL" in ''|.|..|*[!A-Za-z0-9._+-]*) exit 1;; esac
+    CONFIG="/boot/config-$KREL"
+    INITRD="/boot/initrd.img-$KREL-ftpm-ima"
+    UUID=bc50d971-d4c9-42c4-82cb-343fb7f37896
+
+    cmp -- "$BUNDLE/linux/Image" "/boot/Image-$KREL-keystone"
+    cmp -- "$BUNDLE/linux/config" "$CONFIG-keystone"
+    cmp -- "$BUNDLE/modules/$KREL/extra/keystone-driver.ko" \
+      "/lib/modules/$KREL/extra/keystone-driver.ko"
+    test -x /etc/initramfs-tools/hooks/jupiter2-ftpm
+    modinfo -k "$KREL" tpm_ftpm_tee >/dev/null
+
+    if ! cmp -s -- "$CONFIG-keystone" "$CONFIG"; then
+        sudo install --backup=numbered -m 0644 -- "$CONFIG-keystone" "$CONFIG"
+    fi
+    cmp -- "$CONFIG-keystone" "$CONFIG"
+
+    workdir=$(mktemp -d)
+    trap 'sudo rm -f -- "$workdir/initrd"; rmdir -- "$workdir"' EXIT
+    sudo mkinitramfs -o "$workdir/initrd" "$KREL"
+    test -s "$workdir/initrd"
+    listing=$(sudo lsinitramfs "$workdir/initrd")
+    grep -Fx 'jupiter2-ftpm-prepare' <<< "$listing"
+    grep -Fx 'jupiter2-ftpm/tee-supplicant' <<< "$listing"
+    grep -Fx "jupiter2-ftpm/$UUID.ta" <<< "$listing"
+    grep -E '/tpm_ftpm_tee[.]ko([.](gz|xz|zst))?$' <<< "$listing"
+    sudo install --backup=numbered -m 0600 -- "$workdir/initrd" "$INITRD"
+    sudo cmp -- "$workdir/initrd" "$INITRD"
+    printf '早期fTPM登録用initrdを配置しました %s\n' "$INITRD"
+)
 ```
 
-`jupiter2-ftpm-prepare`、`jupiter2-ftpm/tee-supplicant`、TAとfTPMモジュールが
-含まれることを確認する。この構成はinitramfs-toolsとudevで `/dev` を
+OP-TEEのみの構成でLinuxを個別に配置した場合は、そのImageと同じビルドのconfigを
+`/boot/config-<release>` に用意する。Keystone用bundleの照合を使う構成とは配置元が異なる。
+対応リリースを `KREL` に指定し、フックを配置した状態で
+`sudo mkinitramfs -o "/boot/initrd.img-$KREL-ftpm-ima" "$KREL"` を実行する。
+`sudo lsinitramfs` で上の4種類のファイルを確認する。
+
+この構成はinitramfs-toolsとudevで `/dev` を
 通常のrootfsへ引き継ぐBianbu起動を対象とする。devtmpfsは早期ヘルパーがマウントする。
 後から通常の `/init` が同じ `/dev` をマウントしようとすると、既にマウント済みのため
 `Device or resource busy` と表示される場合がある。

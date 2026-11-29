@@ -180,6 +180,9 @@ sudo bash "$BUNDLE/tools/install-linux.sh"
 
 ### 新kernel用initrdを生成する
 
+IMA＋fTPMの早期登録を使う構成は、[早期登録用initrdの生成](jupiter2-ftpm-ima-bianbu.md#build-ftpm-ima-initrd)
+へ進む。以下は通常initrdを生成する場合の手順。
+
 一括配置が成功したら、Bianbuの実機Linux上で新しいリリースのinitrdを作る。
 `update-initramfs -k`に渡すのは`kernelrelease.txt`の値。
 例えば`Image-6.18.3-keystone`に対応するリリースは`6.18.3`。

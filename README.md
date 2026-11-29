@@ -382,11 +382,19 @@ Image、対応modules、Keystone driver、hello二種を追加配置します。
 
 ### 4.3 早期fTPM登録用のinitrdとLinux用DTBを配置する
 
-インストールしたカーネルのリリースに合わせて、署名済みfTPM TA、`tee-supplicant`、
-早期登録ヘルパー、fTPMモジュールを収めた `initrd.img-<release>-ftpm-ima` を作ります。
-起動パーティションに同梱FITと対応する `k3-pico-itx-keystone-optee.dtb` を配置します。
+4.2節の通常bundleの配置が済んだら、以下の順に進めます。
+
+1. fTPM TAと `tee-supplicant` を展開し、実機にinitramfsフックを配置します。
+   [早期登録ファイルの配置](doc/jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する)
+2. bundleと配置済みImage・config・ドライバーを照合し、必要なら旧 `/boot/config-<release>` を
+   バックアップしてから `initrd.img-<release>-ftpm-ima` を作ります。
+   **この構成では通常の「新kernel用initrdを生成する」工程は省きます。**
+   [早期登録用initrdの生成と確認](doc/jupiter2-ftpm-ima-bianbu.md#build-ftpm-ima-initrd)
+3. 起動パーティションに、同梱FITに対応する
+   `k3-pico-itx-keystone-optee.dtb` を配置します。
+   [実機用DTBの配置](doc/milkv-jupiter2-stack-install.md#linux用dtbを配置する)
+
 復旧用に従来のImage・initrd・DTBを保持します。
-[Bianbuのinitramfsへの組み込み](doc/jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する)
 
 ### 4.4 同梱FITでBianbuをUSB RAM起動する
 
