@@ -24,7 +24,21 @@ initramfsの展開を待って `/jupiter2-ftpm-prepare` を実行し、その終
 
 ## 2. Bianbuのinitramfsに早期起動処理を追加する
 
-実機上で、リポジトリの `scripts/jupiter2-ftpm-initramfs/` をコピーしたディレクトリへ移動する。
+開発PCのJupiter2リポジトリのルートから、`scripts/jupiter2-ftpm-initramfs/` を
+**実機の `$HOME/tmp/`** にコピーする。`user@jupiter2` は実機のSSH接続先に置き換える。
+
+```sh
+JUPITER2_SSH=user@jupiter2
+ssh "$JUPITER2_SSH" 'mkdir -p "$HOME/tmp"' &&
+scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:tmp/"
+```
+
+コピー後、実機上で次を実行する。
+
+```sh
+cd "$HOME/tmp/jupiter2-ftpm-initramfs"
+```
+
 先に `$HOME/jupiter2-ftpm.tar` を `$HOME/jupiter2-optee/ftpm` に展開する。
 実機スタック導入手順の最初の展開ブロックを使い、以下の `FTPM_STAGE` から両ファイルを取り込む。
 [実機でのfTPM tarの展開](milkv-jupiter2-stack-install.md#op-teeのlinux側ファイルを追加配置する)
