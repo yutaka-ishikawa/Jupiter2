@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+
+umask 077
+mount -t devtmpfs -o nosuid,mode=0755 devtmpfs /dev
+if [ ! -c /dev/console ]; then mknod /dev/console c 5 1; fi
+exec >/dev/kmsg 2>&1
+
+uuid=bc50d971-d4c9-42c4-82cb-343fb7f37896
+runtime=/dev/.jupiter2-ftpm
+if [ ! -c /dev/teepriv0 ] || [ -e /dev/tpmrm0 ]; then
+    echo 'jupiter2-ftpm: expected teepriv0 and no previously registered TPM'
+    exit 1
+fi
+
+# Keep the daemon's root and its file store on devtmpfs across run-init.
+mkdir "$runtime"
+mkdir "$runtime/ta" "$runtime/store"
+cp /jupiter2-ftpm/tee-supplicant "$runtime/supplicant"
+cp "/jupiter2-ftpm/$uuid.ta" "$runtime/ta/"
+device=$(stat -c '%t:%T' /dev/teepriv0)
+major=${device%:*}
+minor=${device#*:}
+mknod "$runtime/teepriv0" c "$((0x$major))" "$((0x$minor))"
+# The static supplicant opens /dev/null after daemonizing.
+mkdir "$runtime/dev"
+mknod "$runtime/dev/null" c 1 3
+chroot "$runtime" /supplicant -d -f /store -l /ta /teepriv0
+modprobe tpm_ftpm_tee
+if [ ! -c /dev/tpmrm0 ]; then
+    echo 'jupiter2-ftpm: driver did not register /dev/tpmrm0'
+    exit 1
+fi

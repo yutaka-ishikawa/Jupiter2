@@ -28,6 +28,8 @@
 #include <linux/iversion.h>
 #include <linux/evm.h>
 #include <linux/crash_dump.h>
+#include <linux/initrd.h>
+#include <linux/kmod.h>
 
 #include "ima.h"
 
@@ -62,6 +64,33 @@ static int __init ima_setup(char *str)
 	return 1;
 }
 __setup("ima=", ima_setup);
+
+static bool ima_ftpm __initdata;
+
+static int __init ima_ftpm_setup(char *value)
+{
+	return kstrtobool(value, &ima_ftpm);
+}
+early_param("ima_ftpm", ima_ftpm_setup);
+
+static void __init ima_prepare_ftpm(void)
+{
+	static char *argv[] = { "/jupiter2-ftpm-prepare", NULL };
+	static char *envp[] = { "HOME=/", "PATH=/sbin:/bin:/usr/sbin:/usr/bin", NULL };
+	int status;
+
+	if (!ima_ftpm) {
+	    return;
+	}
+
+	wait_for_initramfs();
+	status = call_usermodehelper(argv[0], argv, envp, UMH_WAIT_PROC);
+	if (status) {
+	    pr_err("fTPM preparation failed (%d)\n", status);
+	} else {
+	    pr_info("fTPM preparation completed before IMA initialization\n");
+	}
+}
 
 static int __init hash_setup(char *str)
 {
@@ -1238,6 +1267,7 @@ static int __init init_ima(void)
 	ima_appraise_parse_cmdline();
 	ima_init_template_list();
 	hash_setup(CONFIG_IMA_DEFAULT_HASH);
+	ima_prepare_ftpm();
 	error = ima_init();
 
 	if (error && strcmp(hash_algo_name[ima_hash_algo],

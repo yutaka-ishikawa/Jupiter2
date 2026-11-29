@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+case "${1:-}" in
+    prereqs) exit 0 ;;
+esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+assets=/usr/local/lib/jupiter2-ftpm-initramfs
+uuid=bc50d971-d4c9-42c4-82cb-343fb7f37896
+
+for input in "$assets/prepare" "$assets/tee-supplicant" "$assets/$uuid.ta"; do
+    if [ ! -s "$input" ]; then
+        printf 'Missing Jupiter2 initramfs input: %s\n' "$input" >&2
+        exit 1
+    fi
+done
+
+for tool in mount mkdir cp stat mknod chroot; do
+    copy_exec "$(command -v "$tool")" /bin
+done
+copy_exec "$(command -v modprobe)" /sbin
+manual_add_modules tpm_ftpm_tee
+mkdir -p "$DESTDIR/jupiter2-ftpm"
+cp "$assets/tee-supplicant" "$assets/$uuid.ta" "$DESTDIR/jupiter2-ftpm/"
+cp "$assets/prepare" "$DESTDIR/jupiter2-ftpm-prepare"

@@ -10,9 +10,14 @@ def main():
     parser.add_argument('mode', choices=('early', 'late'))
     parser.add_argument('uart', type=Path)
     parser.add_argument('probe', type=Path)
+    parser.add_argument('--cpus', type=int, default=16, help='expected online CPU count')
     args = parser.parse_args()
     text = args.uart.read_text(errors='replace')
-    markers = ['smp: Brought up 1 node, 16 CPUs', 'IMA_GUEST_RESULT=0', 'reboot: Power down']
+    markers = [
+        f'smp: Brought up 1 node, {args.cpus} CPUs',
+        'IMA_GUEST_RESULT=0',
+        'reboot: Power down',
+    ]
     markers.append('No TPM chip found' if args.mode == 'late' else 'QEMU fTPM preparation status=0')
     for marker in markers:
         if marker not in text:

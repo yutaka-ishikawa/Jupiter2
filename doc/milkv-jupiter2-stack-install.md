@@ -686,7 +686,8 @@ PCR 10を更新しない。QEMUでは早期登録した場合にだけPCR 10が�
 SHA-256バンクのPCR 10更新を `tpm2_pcrread -T device:/dev/tpmrmN sha256:10` で照合する。
 `N` はfTPMに割り当てられた番号。
 [カーネルのIMA初期化](../linux-k3/security/integrity/ima/ima_init.c#L118) ·
-[QEMUでの早期・遅延登録の比較](evidence/jupiter2-ftpm-ima/uart.txt)
+[QEMUでの早期・遅延登録の比較](evidence/jupiter2-ftpm-ima/uart.txt) ·
+[実機Bianbuへの組み込み手順](jupiter2-ftpm-ima-bianbu.md)
 
 同梱構成では、同じ起動中にKeystoneとOP-TEEの結果を採取する。
 同時実行、再起動後の保持、IMA、PMPなどの追加確認は構成に合う実機検査項目を使用する。

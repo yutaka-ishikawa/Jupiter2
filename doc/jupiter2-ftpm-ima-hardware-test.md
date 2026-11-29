@@ -112,10 +112,11 @@ booti ${kernel_addr_r} ${ramdisk_addr}:${initrd_size} ${fdt_addr_r}
 そのinitramfsと一緒に作成した `probe` に読み替える。
 
 ```bash
-python3 scripts/tests/jupiter2-ftpm-ima-verify.py early \
+python3 scripts/tests/jupiter2-ftpm-ima-verify.py --cpus 8 early \
     pico-itx-ima-uart.log .build-k3/ftpm-ima-hardware/probe
 ```
 
+`--cpus 8` は下記の実機試験で起動したCPU数。試験構成でCPU数が異なる場合は指定を合わせる。
 照合は試験ファイルのダイジェストと
 `SHA256(更新前のPCR 10 || IMAのテンプレートダイジェスト)` を検証する。
 `PASS: IMA SHA-256 extension matches fTPM PCR 10` が合格。
