@@ -1,0 +1,1396 @@
+
+OpenSBI v1.6
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|____/_____|
+        | |
+        |_|
+
+[SM/TIMER] host=sstc enclave=mtimer slice-us=10000
+WARNING: riscv,sbi-mpxy-opteed driver is experimental and may change
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+K3 OP-TEE PMP: fixed=0x387 Keystone=0x7c00 fallback=15
+Platform Name               : riscv-virtio,qemu
+Platform Features           : medeleg
+Platform HART Count         : 16
+Platform IPI Device         : aia-imsic
+Platform Timer Device       : aclint-mtimer @ 24000000Hz
+Platform Console Device     : uart8250
+Platform HSM Device         : ---
+Platform PMU Device         : ---
+Platform Reboot Device      : syscon-reboot
+Platform Shutdown Device    : syscon-poweroff
+Platform Suspend Device     : ---
+Platform CPPC Device        : ---
+Firmware Base               : 0x102000000
+Firmware Size               : 1072 KB
+Firmware RW Offset          : 0x80000
+Firmware RW Size            : 560 KB
+Firmware Heap Offset        : 0xcc000
+Firmware Heap Size          : 256 KB (total), 16 KB (reserved), 26 KB (used), 213 KB (free)
+Firmware Scratch Size       : 8192 B (total), 520 B (used), 7672 B (free)
+Runtime SBI Version         : 2.0
+Standard SBI Extensions     : ipi,pmu,srst,hsm,rfnc,time,base,legacy,dbcn
+Experimental SBI Extensions : sse,fwft,mpxy,dbtr
+
+Domain0 Name                : root
+Domain0 Boot HART           : 0
+Domain0 HARTs               : 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+Domain0 Region00            : 0x0000000000100000-0x0000000000100fff M: (I,R,W) S/U: (R,W)
+Domain0 Region01            : 0x00000000d4017000-0x00000000d4017fff M: (I,R,W) S/U: (R,W)
+Domain0 Region02            : 0x00000000e0800000-0x00000000e0803fff M: (I,R,W) S/U: ()
+Domain0 Region03            : 0x00000000e081c000-0x00000000e081ffff M: (I,R,W) S/U: ()
+Domain0 Region04            : 0x00000000e0000000-0x00000000e000ffff M: (I,R,W) S/U: ()
+Domain0 Region05            : 0x0000000102000000-0x000000010207ffff M: (R,X) S/U: ()
+Domain0 Region06            : 0x0000000102000000-0x00000001021fffff M: (R,W) S/U: ()
+Domain0 Region07            : 0x0000000000000000-0xffffffffffffffff M: () S/U: (R,W,X)
+Domain0 Next Address        : 0x0000000102200000
+Domain0 Next Arg1           : 0x0000000181e00000
+Domain0 Next Mode           : S-mode
+Domain0 SysReset            : yes
+Domain0 SysSuspend          : yes
+
+Domain1 Name                : optee-domain
+Domain1 Boot HART           : 0
+Domain1 HARTs               : 0*,1*,2*,3*,4*,5*,6*,7*,8*,9*,10*,11*,12*,13*,14*,15*
+Domain1 Region00            : 0x00000000f0702800-0x00000000f0702bff M: (I) S/U: (R,W)
+Domain1 Region01            : 0x00000000d4282000-0x00000000d4282fff M: (I) S/U: (R,W)
+Domain1 Region02            : 0x00000000d4050000-0x00000000d4053fff M: (I) S/U: (R,W)
+Domain1 Region03            : 0x00000000e0800000-0x00000000e0803fff M: (I,R,W) S/U: ()
+Domain1 Region04            : 0x00000000e081c000-0x00000000e081ffff M: (I,R,W) S/U: ()
+Domain1 Region05            : 0x00000000e0000000-0x00000000e000ffff M: (I,R,W) S/U: ()
+Domain1 Region06            : 0x0000000102000000-0x000000010207ffff M: (R,X) S/U: ()
+Domain1 Region07            : 0x0000000102000000-0x00000001021fffff M: (R,W) S/U: ()
+Domain1 Region08            : 0x0000000181e00000-0x0000000181ffffff M: () S/U: (R,W)
+Domain1 Region09            : 0x0000000171000000-0x0000000171ffffff M: () S/U: (R,W,X)
+Domain1 Region10            : 0x0000000172000000-0x0000000172ffffff M: () S/U: (R,W)
+Domain1 Next Address        : 0x0000000171000000
+Domain1 Next Arg1           : 0x0000000181e00000
+Domain1 Next Mode           : S-mode
+Domain1 SysReset            : no
+Domain1 SysSuspend          : no
+
+Domain2 Name                : untrusted-domain
+Domain2 Boot HART           : 0
+Domain2 HARTs               : 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+Domain2 Region00            : 0x00000000f0702800-0x00000000f0702bff M: (I) S/U: ()
+Domain2 Region01            : 0x00000000d4282000-0x00000000d4282fff M: (I) S/U: ()
+Domain2 Region02            : 0x00000000d4050000-0x00000000d4053fff M: (I) S/U: ()
+Domain2 Region03            : 0x00000000e0800000-0x00000000e0803fff M: (I,R,W) S/U: ()
+Domain2 Region04            : 0x00000000e081c000-0x00000000e081ffff M: (I,R,W) S/U: ()
+Domain2 Region05            : 0x00000000e0000000-0x00000000e000ffff M: (I,R,W) S/U: ()
+Domain2 Region06            : 0x0000000102000000-0x000000010207ffff M: (R,X) S/U: ()
+Domain2 Region07            : 0x0000000102000000-0x00000001021fffff M: (R,W) S/U: ()
+Domain2 Region08            : 0x0000000181e00000-0x0000000181ffffff M: () S/U: (R,W)
+Domain2 Region09            : 0x0000000171000000-0x0000000171ffffff M: () S/U: ()
+Domain2 Region10            : 0x0000000172000000-0x0000000172ffffff M: () S/U: (R,W)
+Domain2 Region11            : 0x0000000000000000-0xffffffffffffffff M: () S/U: (R,W,X)
+Domain2 Next Address        : 0x0000000102200000
+Domain2 Next Arg1           : 0x0000000181e00000
+Domain2 Next Mode           : S-mode
+Domain2 SysReset            : yes
+Domain2 SysSuspend          : no
+
+Boot HART ID                : 0
+Boot HART Domain            : optee-domain
+Boot HART Priv Version      : v1.12
+Boot HART Base ISA          : rv64imafdcbvh
+Boot HART ISA Extensions    : smaia,smstateen,sscofpmf,sstc,zicntr,zihpm,zicboz,zicbom,svpbmt,sdtrig,svade,smnpm
+Boot HART PMP Count         : 16
+Boot HART PMP Granularity   : 4 bits
+Boot HART PMP Address Bits  : 54
+Boot HART MHPM Info         : 16 (0x0007fff8)
+Boot HART Debug Triggers    : 2 triggers
+Boot HART MIDELEG           : 0x0000000000003666
+Boot HART MEDELEG           : 0x0000000000f4b509
+[K3-PMP] init_coldboot before configure hart=0
+[K3-PMP] configure-start Hart=0 count=16 log2gran=4 addrbits=54
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+[K3-PMP] root-config PASS hart=0 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] configure-return Hart=0 rc=0
+[K3-PMP] init_coldboot after configure hart=0 rc=0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM] Initializing ... hart [0]
+[SM/RNG] selected=counter quality=development status=0
+[SM/CRYPTO] provider=unavailable attestation=0 sealing=0
+[SM/K3] legacy trusted-key initialization skipped; see SM/CRYPTO
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: 
+I/TC: Non-secure external DT found
+I/TC: Setup MPXY shared memory for hart0 OK, PA: 0x1710A0000, VA: 0x1710A0000
+I/TC: OP-TEE version: k3-br-v1.0.10-dev+k3-v1.0 (gcc version 14.2.0 (Debian 14.2.0-19)) #4 Sun Nov 29 22:49:42 UTC 2026 riscv
+I/TC: WARNING: This OP-TEE configuration might be insecure!
+I/TC: WARNING: Please check https://optee.readthedocs.io/en/latest/architecture/porting_guidelines.html
+I/TC: Primary CPU initializing
+E/TC:00 00 tee_otp_get_hw_unique_key:106 HUK: WARNING (insecure): eFuse banks 1/2 unprogrammed, using development key
+E/TC:00 00 tee_otp_get_hw_unique_key:108 HUK: all subkeys are public; never ship or provision RPMB with this
+I/TC: Primary CPU initialized
+[K3-PMP] configure-start Hart=5 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=4 count=16 log2gran=4 addrbits=54
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] configure-start Hart=8 count=16 log2gran=4 addrbits=54
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] configure-start Hart=13 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=10 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=2 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=6 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=12 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=14 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=15 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=11 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=7 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=9 count=16 log2gran=4 addrbits=54
+[K3-PMP] configure-start Hart=1 count=16 log2gran=4 addrbits=54
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] configure-start Hart=3 count=16 log2gran=4 addrbits=54
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] root-config PASS hart=5 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root plan regular=10 opensbi-mask=0x83ff keystone-mask=0x7c00 free=5
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] root-config PASS hart=4 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] configure-return Hart=5 rc=0
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+[K3-PMP] configure-return Hart=4 rc=0
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+K3 PMP: OpenSBI entries=10 fallback=15 Keystone free=5 mask=0x7c00
+[K3-PMP] root-config PASS hart=8 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=13 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] root-config PASS hart=10 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=2 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=6 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=12 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=14 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=15 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=11 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=9 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=7 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] root-config PASS hart=1 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] root-config PASS hart=3 implemented=16 common=16 extra-off=0 root=11 Keystone-free=5
+[K3-PMP] configure-return Hart=8 rc=0
+[K3-PMP] configure-return Hart=13 rc=0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] configure-return Hart=10 rc=0
+[K3-PMP] configure-return Hart=2 rc=0
+[K3-PMP] configure-return Hart=6 rc=0
+[K3-PMP] configure-return Hart=12 rc=0
+[K3-PMP] configure-return Hart=14 rc=0
+[K3-PMP] configure-return Hart=15 rc=0
+[K3-PMP] configure-return Hart=11 rc=0
+[K3-PMP] configure-return Hart=9 rc=0
+[K3-PMP] configure-return Hart=7 rc=0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] configure-return Hart=1 rc=0
+[K3-PMP] configure-return Hart=3 rc=0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+I/TC: Secondary CPU 5 initializing
+I/TC: Setup MPXY shared memory for hart5 OK, PA: 0x17109B000, VA: 0x17109B000
+I/TC: Secondary CPU 5 initialized
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 4 initializing
+I/TC: Setup MPXY shared memory for hart4 OK, PA: 0x171099000, VA: 0x171099000
+I/TC: Secondary CPU 4 initialized
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 8 initializing
+I/TC: Setup MPXY shared memory for hart8 OK, PA: 0x171097000, VA: 0x171097000
+I/TC: Secondary CPU 8 initialized
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 13 initializing
+I/TC: Setup MPXY shared memory for hart13 OK, PA: 0x171095000, VA: 0x171095000
+I/TC: Secondary CPU 13 initialized
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 2 initializing
+*I/TC: Secondary CPU 10 initializing
+I/TC: Setup MPXY shared memory for hart10 OK, PA: 0x171091000, VA: 0x171091000
+I/TC: Secondary CPU 10 initialized
+I/TC: Setup MPXY shared memory for hart2 OK, PA: 0x171093000, VA: 0x171093000
+I/TC: Secondary CPU 2 initialized
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 6 initializing
+*I/TC: Secondary CPU 12 initializing
+I/TC: Setup MPXY shared memory for hart12 OK, PA: 0x17108D000, VA: 0x17108D000
+I/TC: Secondary CPU 12 initialized
+*I/TC: Setup MPXY shared memory for hart6 OK, PA: 0x17108F000, VA: 0x17108F000
+I/TC: Secondary CPU 6 initialized
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 14 initializing
+*I/TC: Secondary CPU 15 initializing
+*I/TC: Setup MPXY shared memory for hart14 OK, PA: 0x17108B000, VA: 0x17108B000
+*I/TC: Setup MPXY shared memory for hart15 OK, PA: 0x171089000, VA: 0x171089000
+*I/TC: Secondary CPU 14 initialized
+*I/TC: Secondary CPU 15 initialized
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 9 initializing
+I/TC: Setup MPXY shared memory for hart9 OK, PA: 0x171087000, VA: 0x171087000
+I/TC: Secondary CPU 9 initialized
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 11 initializing
+I/TC: Setup MPXY shared memory for hart11 OK, PA: 0x171085000, VA: 0x171085000
+I/TC: Secondary CPU 11 initialized
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 7 initializing
+I/TC: Setup MPXY shared memory for hart7 OK, PA: 0x171083000, VA: 0x171083000
+I/TC: Secondary CPU 7 initialized
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 3 initializing
+I/TC: Setup MPXY shared memory for hart3 OK, PA: 0x171081000, VA: 0x171081000
+I/TC: Secondary CPU 3 initialized
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+I/TC: Secondary CPU 1 initializing
+I/TC: Setup MPXY shared memory for hart1 OK, PA: 0x17107F000, VA: 0x17107F000
+I/TC: Secondary CPU 1 initialized
+Registered OP-TEE entry table: 0x171000384
+K3 OP-TEE handoff: hart=0 target=untrusted-domain initialized=0
+K3 OP-TEE handoff: PMP rc=0
+K3 OP-TEE handoff: domain assignment complete
+K3 OP-TEE handoff: switch mode next=0x102200000 mode=1
+K3 OP-TEE handoff: mret hart=0 next=0x102200000 arg1=0x181e00000
+Booting Linux on hartid 0
+Linux version 6.18.3 (agent@8ea5e033c30d) (riscv64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #4 SMP Mon Nov 30 07:49:33 JST 2026
+random: crng init done
+Machine model: riscv-virtio,qemu
+SBI specification v2.0 detected
+SBI implementation ID=0x1 Version=0x10006
+SBI TIME extension detected
+SBI IPI extension detected
+SBI RFENCE extension detected
+SBI SRST extension detected
+SBI DBCN extension detected
+earlycon: sbi0 at I/O port 0x0 (options '')
+printk: legacy bootconsole [sbi0] enabled
+printk: debug: skip boot console de-registration.
+efi: UEFI not found.
+cma: Reserved 512 MiB at 0x0000000122800000
+OF: reserved mem: 0x0000000171000000..0x0000000171ffffff (16384 KiB) nomap non-reusable optee_core@171000000
+OF: reserved mem: 0x0000000172000000..0x0000000172ffffff (16384 KiB) nomap non-reusable optee_shm@172000000
+OF: reserved mem: 0x0000000102000000..0x00000001021fffff (2048 KiB) nomap non-reusable mmode_resv0@1,2000000
+OF: reserved mem: 0x0000000100800000..0x00000001009fffff (2048 KiB) nomap non-reusable rcpu1_runtime@100800000
+OF: reserved mem: 0x0000000100a00000..0x0000000100bfffff (2048 KiB) nomap non-reusable rcpu1_heap@100a00000
+OF: reserved mem: 0x0000000181e00000..0x0000000181ffffff (2048 KiB) nomap non-reusable optee-boot-fdt@181e00000
+OF: reserved mem: 0x0000000172000000..0x0000000172ffffff (16384 KiB) nomap non-reusable optee-shm@172000000
+OF: reserved mem: 0x0000000171000000..0x0000000171ffffff (16384 KiB) nomap non-reusable optee@171000000
+OF: reserved mem: OVERLAP DETECTED!
+optee_core@171000000 (0x0000000171000000--0x0000000172000000) overlaps with optee@171000000 (0x0000000171000000--0x0000000172000000)
+OF: reserved mem: OVERLAP DETECTED!
+optee_shm@172000000 (0x0000000172000000--0x0000000173000000) overlaps with optee-shm@172000000 (0x0000000172000000--0x0000000173000000)
+Zone ranges:
+  Normal   [mem 0x0000000102000000-0x0000000181ffffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000102000000-0x00000001021fffff]
+  node   0: [mem 0x0000000102200000-0x0000000170ffffff]
+  node   0: [mem 0x0000000171000000-0x0000000172ffffff]
+  node   0: [mem 0x0000000173000000-0x0000000181dfffff]
+  node   0: [mem 0x0000000181e00000-0x0000000181ffffff]
+Initmem setup node 0 [mem 0x0000000102000000-0x0000000181ffffff]
+SBI HSM extension detected
+riscv: base ISA extensions acdfhimv
+riscv: ELF capabilities acdfimv
+Queued spinlock using Ziccrse: enabled
+percpu: Embedded 18 pages/cpu s36576 r8192 d28960 u73728
+Kernel command line: console=ttyS0,115200 earlycon=sbi keep_bootcon printk.devkmsg=on rdinit=/init cma=512M@4G-16G ima_hash=sha256 ima_ftpm=1
+printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+software IO TLB: SWIOTLB bounce buffer size adjusted to 2MB
+software IO TLB: area num 16.
+software IO TLB: SWIOTLB bounce buffer size roundup to 4MB
+software IO TLB: mapped [mem 0x000000017f5c6000-0x000000017f9c6000] (4MB)
+Built 1 zonelists, mobility grouping on.  Total pages: 524288
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=16, Nodes=1
+rcu: Hierarchical RCU implementation.
+rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+riscv-intc: 64 local interrupts mapped using AIA
+riscv: providing IPIs using SBI IPI extension
+rcu: srcu_init: Setting srcu_struct sizes based on contention.
+clocksource: riscv_clocksource: mask: 0xffffffffffffffff max_cycles: 0x588fe9dc0, max_idle_ns: 440795202592 ns
+sched_clock: 64 bits at 24MHz, resolution 41ns, wraps every 4398046511097ns
+riscv-timer: Timer interrupt in S-mode is available via sstc extension
+Console: colour dummy device 80x25
+Calibrating delay loop (skipped), value calculated using timer frequency.. 48.00 BogoMIPS (lpj=96000)
+pid_max: default: 32768 minimum: 301
+LSM: initializing lsm=capability,ima
+Mount-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+ASID allocator using 16 bits (65536 entries)
+rcu: Hierarchical SRCU implementation.
+rcu: 	Max phase no-delay instances is 1000.
+EFI services will not be available.
+smp: Bringing up secondary CPUs ...
+[K3-PMP] PMP retained on restarted hart=1
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=2
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=3
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=4
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=5
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=6
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=7
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=8
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=9
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=10
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=11
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=12
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=13
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=14
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+[K3-PMP] PMP retained on restarted hart=15
+[K3-PMP] region base=0xf0702800 order=10 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4282000 order=12 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xd4050000 order=14 flags=0x80000000 pmp=0x0
+[K3-PMP] region base=0xe0800000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe081c000 order=14 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0xe0000000 order=16 flags=0x80000003 pmp=0x0
+[K3-PMP] region base=0x102000000 order=19 flags=0x5 pmp=0x0
+[K3-PMP] share firmware deny base=0x102000000 order=19 via order=21
+[K3-PMP] region base=0x102000000 order=21 flags=0x3 pmp=0x0
+[K3-PMP] region base=0x181e00000 order=21 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x171000000 order=24 flags=0x0 pmp=0x0
+[K3-PMP] region base=0x172000000 order=24 flags=0x18 pmp=0x3
+[K3-PMP] region base=0x0 order=64 flags=0x38 pmp=0x7
+[K3-PMP] verified shared firmware deny slot=6 base=0x102000000
+[SM/K3] SM initialized (see SM/CRYPTO capabilities; no hardware attestation or DMA proof; see SM/RNG quality)
+smp: Brought up 1 node, 16 CPUs
+Memory: 1481456K/2097152K available (2254K kernel code, 642K rwdata, 811K rodata, 257K init, 259K bss, 85696K reserved, 524288K cma-reserved)
+devtmpfs: initialized
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+posixtimers hash table entries: 8192 (order: 5, 131072 bytes, linear)
+futex hash table entries: 4096 (262144 bytes on 1 NUMA nodes, total 256 KiB, linear).
+DMA: preallocated 256 KiB GFP_KERNEL pool for atomic allocations
+cpu8: Ratio of byte access time to unaligned word access is 9.21, unaligned accesses are fast
+cpu15: Ratio of byte access time to unaligned word access is 9.41, unaligned accesses are fast
+cpu5: Ratio of byte access time to unaligned word access is 7.25, unaligned accesses are fast
+cpu14: Ratio of byte access time to unaligned word access is 7.27, unaligned accesses are fast
+cpu3: Ratio of byte access time to unaligned word access is 6.69, unaligned accesses are fast
+cpu6: Ratio of byte access time to unaligned word access is 6.54, unaligned accesses are fast
+cpu13: Ratio of byte access time to unaligned word access is 7.27, unaligned accesses are fast
+cpu1: Ratio of byte access time to unaligned word access is 7.25, unaligned accesses are fast
+cpu4: Ratio of byte access time to unaligned word access is 7.27, unaligned accesses are fast
+cpu12: Ratio of byte access time to unaligned word access is 7.27, unaligned accesses are fast
+cpu11: Ratio of byte access time to unaligned word access is 6.11, unaligned accesses are fast
+cpu9: Ratio of byte access time to unaligned word access is 7.05, unaligned accesses are fast
+cpu10: Ratio of byte access time to unaligned word access is 7.25, unaligned accesses are fast
+cpu7: Ratio of byte access time to unaligned word access is 7.48, unaligned accesses are fast
+cpu2: Ratio of byte access time to unaligned word access is 7.27, unaligned accesses are fast
+cpu0: Ratio of byte access time to unaligned word access is 7.55, unaligned accesses are fast
+cpu0: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu12: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu10: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu8: Ratio of vector byte access time to vector unaligned word access is 3.83, unaligned accesses are fast
+cpu13: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu7: Ratio of vector byte access time to vector unaligned word access is 3.80, unaligned accesses are fast
+cpu6: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu4: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu2: Ratio of vector byte access time to vector unaligned word access is 3.83, unaligned accesses are fast
+cpu11: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu9: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu3: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu14: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu5: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+cpu1: Ratio of vector byte access time to vector unaligned word access is 3.80, unaligned accesses are fast
+cpu15: Ratio of vector byte access time to vector unaligned word access is 3.84, unaligned accesses are fast
+clocksource: Switched to clocksource riscv_clocksource
+Unpacking initramfs...
+workingset: timestamp_bits=62 max_order=19 bucket_order=0
+Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+Freeing initrd memory: 3352K
+riscv-sbi-mpxy-mbox firmware:sbi-mpxy-mailbox: mailbox registered with 16 channels
+I/TC: Reserved shared memory is enabled
+I/TC: Dynamic shared memory is disabled
+I/TC: Normal World virtualization support is disabled
+I/TC: Asynchronous notifications are disabled
+optee: revision 4.5 (2fbd6ae54d89ff86)
+optee: initialized driver
+Using device /teepriv0.
+I/TC: WARNING (insecure configuration): Failed to get monotonic counter for REE FS, using 0
+I/TC: WARNING (insecure configuration): Failed to commit dirh counter 2
+D/TA:   _plat__NVEnable:387 _plat__NVEnable()
+D/TA:   _plat__NvInitFromStorage:140 _plat__NvInitFromStorage()
+D/TA:   _plat__NVEnable:387 _plat__NVEnable()
+E/TC:?? 00 tee_otp_get_hw_unique_key:106 HUK: WARNING (insecure): eFuse banks 1/2 unprogrammed, using development key
+E/TC:?? 00 tee_otp_get_hw_unique_key:108 HUK: all subkeys are public; never ship or provision RPMB with this
+ima: fTPM preparation completed before IMA initialization
+ima: Allocated hash algorithm: sha256
+ima: Can not allocate sha384 (reason: -2)
+ima: No architecture policies found
+clk: Disabling unused clocks
+Warning: unable to open an initial console.
+Freeing unused kernel image (initmem) memory: 256K
+Kernel memory protection not selected by kernel config.
+Run /init as init process
++ 
+mkdir
+ -p
+ /proc
+
++ 
+mount
+ -t
+ proc
+ proc
+ /proc
+
++ 
+mount
+ -t
+ devtmpfs
+ -o
+ 'nosuid,mode=0755'
+ udev
+ /dev
+
+mount: mounting udev on /dev failed: Device or resource busy
++ 
+test
+ -c
+ /dev/teepriv0
+
++ 
+mount
+ -t
+ ramfs
+ ramfs
+ /newroot
+
++ 
+mkdir
+ -p
+ /newroot/dev
+ /newroot/sys/kernel/security
+
++ 
+cp
+ /ima-probe
+ /newroot/
+
++ 
+cp
+ /test
+ /newroot/init
+
++ 
+mount
+ -o
+ move
+ /dev
+ /newroot/dev
+
++ 
+echo
+ 'Bianbu port test: switching root'
+
+Bianbu port test: switching root
++ 
+exec
+ /bin/busybox
+ switch_root
+ /newroot
+ /init
+
+ima: policy update completed
+IMA_PCR_BEFORE bf0d858e3904704b36740bc2ddcf4820b93a9323c1098338b7c38e338735257b
+IMA_PCR_AFTER a70fe73f317011f0b14b721677660d0b85e5b71ce3a841a464aabfcf85c16753
+IMA_MEASUREMENT 10 521d33344b5a3b5260a03d761807b3405dae1089cdaf551155f9ac43da3f3638 ima-ng sha256:4498bebfaf8fa9056287f568526dbee37e38f53399155a3df5c48ccd4463b5c4 /ima-probe
+IMA_GUEST_RESULT=0
+reboot: Power down

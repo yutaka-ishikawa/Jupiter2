@@ -485,6 +485,21 @@ Pico-ITXの基板資料と販売元の制御DTを照合し、書き込み用regu
 - framebufferのLMB競合元は未特定。今回の生成器はframebuffer予約を維持する。
   framebufferとRCPU1の実機動作およびU-Bootでの警告の再確認は下記の手順で行う。
 
+### 最新ビルドでのQEMU再試験
+
+2026年11月30日、`main` の `01e1464565cc97284dc3399902fe8624b79ab616` を基点に、
+OpenSBI＋Keystone SM、IMA試験用Linux Imageとモジュール、fTPM TAと静的リンク版
+`tee-supplicant` をビルドした。OP-TEE CoreはQEMU用設定で
+`CFG_TEE_CORE_LOG_LEVEL=2` を指定し、固定版 `2fbd6ae54d89` から再ビルドした。
+今のDTB予約整理処理を適用した試験用DTBと、現行の早期登録ヘルパーを入れたinitramfsを作成した。
+QEMU本体は同一ソースの構築済みバイナリを使用した。
+
+16 hartで起動し、IMA初期化前のfTPM登録、ルート切り替え後の測定、正常な電源断を確認した。
+PCR 10の実測値 `a70fe73f317011f0b14b721677660d0b85e5b71ce3a841a464aabfcf85c16753` は
+IMAログからの再計算値と一致し、UARTに `trace_syscall` は出なかった。
+この再試験はOpenSBIから直接Linuxへ進むQEMU構成で、Bianbu実機rootfsと参照U-Bootの警告は試験対象外。
+[UARTログ全文](evidence/jupiter2-coexistence-16-pmp/2026-11-30-qemu-latest-build-uart.log)
+
 ### 実機での判定
 
 1. 検証済みのFSBL・同梱FIT・Linux用DTBを復旧用に保持する。別名の試験用DTBを用意し、
