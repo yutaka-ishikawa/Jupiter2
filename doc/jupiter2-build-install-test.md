@@ -654,8 +654,16 @@ OUT="$PWD/work/jupiter2-release-$(date +%Y%m%d-%H%M%S)"
 )
 ```
 
-出力は `bundle/firmware/fw_dynamic.itb`、Linux・モジュール・Keystoneアプリを含む
-`bundle.tar.gz` とそのSHA-256です。包装時に最終ITB全体が対象NOR区画に収まるか、
+生成物は、開発PCで上のコマンドの `OUT` に指定したディレクトリの下にあります。
+コマンド例では、リポジトリ直下の `work/jupiter2-release-<日時>/` です。
+
+| パス | 内容 |
+| --- | --- |
+| `$OUT/bundle/firmware/fw_dynamic.itb` | OpenSBIのFIT |
+| `$OUT/bundle.tar.gz` | Linux Image・モジュール・Keystoneアプリなどを含む通常bundle |
+| `$OUT/bundle.tar.gz.sha256` | 通常bundleのSHA-256照合ファイル |
+
+包装時に最終ITB全体が対象NOR区画に収まるか、
 Linux Imageとドライバが対応するかを検査します。
 実機へ転送するのは `$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256` です。
 展開後の事前検査、Linuxの配置とinitrd生成、起動確認は実機導入手順に従います。
