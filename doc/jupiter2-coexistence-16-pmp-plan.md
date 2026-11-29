@@ -459,6 +459,26 @@ Pico-ITXの基板資料と販売元の制御DTを照合し、書き込み用regu
 任意のregulatorをaliasに割り当てず、今回の確認は読み取り経路と起動ログで行う。
 [参照U-BootのeFuseドライバー](https://github.com/ganboing/u-boot-k3/blob/4c294a06c14e46e9c9cc934373c3e63919703017/drivers/misc/spacemit_k1x_efuse.c)
 
+### 実装と検証結果
+
+- Linux用DTBの生成器で、採取時の `/chosen/linux,initrd-start/end` に完全一致する予約が
+  1件だけある場合に、その予約と2つのプロパティを除くようにした。RCPU1の既知の配置では、
+  同じ4 MiBを覆う2つの `no-map` 領域を維持し、参照されていない集約予約だけを除く。
+  [Linux用DTBの生成器](../scripts/prepare-jupiter2-optee-linux-dtb.py)
+- 参照U-Bootのビルダーに、eFuseの電源検索を書き込み時に移すパッチを追加した。
+  固定したU-Bootコミットのドライバーへ適用できることを確認した。
+  [eFuse電源検索のパッチ](../patches/jupiter2-uboot-efuse-defer-regulator.patch)
+- 実機採取DTBと実機FIT内のOpenSBI用DTBから生成したLinux用DTBで、古いinitrd予約と
+  集約予約が消え、RCPU1・framebuffer・OP-TEEの予約が残ることを確認した。
+  参照付きの集約予約と不一致のinitrd予約が維持されることも確認した。
+- 16 hartのJupiter2 QEMUで同じ予約整理処理を適用した試験用DTBを起動した。
+  RCPU1の両領域がLinuxに残り、ルート切り替え後のIMA測定で、SHA-256バンクのPCR 10は
+  再計算値 `a70fe73f317011f0b14b721677660d0b85e5b71ce3a841a464aabfcf85c16753`
+  と一致した。ゲストは正常に電源断した。QEMUはOpenSBIから直接Linuxを起動する経路を使ったため、
+  参照U-Bootの警告消失とeFuseの電源経路は未検証。QEMUのOP-TEE予約の重複は別件。
+- framebufferのLMB競合元は未特定。今回の生成器はframebuffer予約を維持する。
+  framebufferとRCPU1の実機動作およびU-Bootでの警告の再確認は下記の手順で行う。
+
 ### 実機での判定
 
 1. 検証済みのFSBL・同梱FIT・Linux用DTBを復旧用に保持する。別名の試験用DTBを用意し、

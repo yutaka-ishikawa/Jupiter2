@@ -15,6 +15,72 @@ def nodes(node, path='/'):
         yield from nodes(child, path.rstrip('/') + '/' + name)
 
 
+def remove_captured_initrd(data, root):
+    chosen = root.children.get('chosen')
+    if chosen is None:
+        return data, False
+    start = chosen.props.get('linux,initrd-start', b'')
+    end = chosen.props.get('linux,initrd-end', b'')
+    if len(start) != len(end) or len(start) not in (4, 8):
+        return data, False
+    base = int.from_bytes(start, 'big')
+    size = int.from_bytes(end, 'big') - base
+    if size <= 0:
+        return data, False
+
+    _, total, structure, strings, offset = struct.unpack_from('>5I', data)
+    limit = min(total, structure, strings)
+    if offset < 40 or offset % 8:
+        raise ValueError('invalid FDT reservation map offset')
+    entries = []
+    for pos in range(offset, limit - 15, 16):
+        entry = struct.unpack_from('>QQ', data, pos)
+        if entry == (0, 0):
+            break
+        entries.append(entry)
+    else:
+        raise ValueError('unterminated FDT reservation map')
+
+    if entries.count((base, size)) != 1:
+        return data, False
+    entries.remove((base, size))
+    # Keep all FDT block offsets unchanged and clear the old tail.
+    updated = b''.join(struct.pack('>QQ', *entry) for entry in entries) + bytes(32)
+    return data[:offset] + updated + data[pos + 16:], True
+
+
+def redundant_rcpu_reservation(root):
+    reserved = root.children.get('reserved-memory')
+    if reserved is None:
+        return None
+    if (reserved.props.get('#address-cells') != struct.pack('>I', 2)
+            or reserved.props.get('#size-cells') != struct.pack('>I', 2)
+            or reserved.props.get('ranges') != b''):
+        return None
+    names = ('mmode_resv5@1,800000', 'rcpu1_runtime@100800000', 'rcpu1_heap@100a00000')
+    for name, base, size in zip(names, (0x100800000, 0x100800000, 0x100a00000),
+                                (0x400000, 0x200000, 0x200000)):
+        node = reserved.children.get(name)
+        if (node is None or node.props.get('reg') != struct.pack('>QQ', base, size)
+                or node.props.get('no-map') != b''
+                or node.props.get('status', b'okay\0') not in (b'okay\0', b'ok\0')):
+            return None
+
+    aggregate = reserved.children[names[0]]
+    if aggregate.children or set(aggregate.props) - {'reg', 'no-map', 'phandle', 'linux,phandle', 'status'}:
+        return None
+    handles = {aggregate.props[key] for key in ('phandle', 'linux,phandle') if key in aggregate.props}
+    path = f'/reserved-memory/{names[0]}'
+    for _, node in nodes(root):
+        for name, value in node.props.items():
+            if value == path.encode() + b'\0':
+                return None
+            if name in ('memory-region', 'iommu-addresses') and len(value) % 4 == 0:
+                if any(cell in handles for cell, in struct.iter_unpack('>4s', value)):
+                    return None
+    return path
+
+
 def prepare(opensbi_dtb, linux_dtb, output):
     fit = runpy.run_path(str(Path(__file__).with_name('build-jupiter2-ram-boot-image.py')))
     firmware = opensbi_dtb.read_bytes()
@@ -62,12 +128,20 @@ def prepare(opensbi_dtb, linux_dtb, output):
     if not ftpm_nodes and 'tpm' in root.children:
         raise ValueError('Linux DTB already uses /tpm for another device')
 
+    data, captured_initrd = remove_captured_initrd(data, root)
+    redundant_reservation = redundant_rcpu_reservation(root)
+
     with tempfile.TemporaryDirectory(dir=output.parent) as directory:
         staged = Path(directory) / 'linux.dtb'
         staged.write_bytes(data)
 
         def edit(options, *arguments):
             subprocess.run(['fdtput', *options, str(staged), *arguments], check=True)
+
+        if captured_initrd:
+            edit(['-d'], '/chosen', 'linux,initrd-start', 'linux,initrd-end')
+        if redundant_reservation:
+            edit(['-r'], redundant_reservation)
 
         if optee_reserved:
             reserved = root.children.get('reserved-memory')

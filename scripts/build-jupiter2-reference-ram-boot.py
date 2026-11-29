@@ -436,6 +436,9 @@ def build(args):
     diagnostic_patch = Path(__file__).resolve().parents[1] / 'patches/jupiter2-reference-ram-boot-diagnostics.patch'
     run(['git', 'apply', '--check', diagnostic_patch], cwd=source)
     run(['git', 'apply', diagnostic_patch], cwd=source)
+    efuse_patch = diagnostic_patch.with_name('jupiter2-uboot-efuse-defer-regulator.patch')
+    run(['git', 'apply', '--check', '--unidiff-zero', efuse_patch], cwd=source)
+    run(['git', 'apply', '--unidiff-zero', efuse_patch], cwd=source)
     settings = dict(SETTINGS)
     measurement_patches = []
     if args.spl_measurement_log:
@@ -476,6 +479,7 @@ def build(args):
                 'esos_configuration': args.esos_configuration,
                 'inputs': {str(p): sha(p) for p in (args.opensbi_bin, args.esos_itb)},
                 'settings': settings, 'diagnostic_patch_sha256': sha(diagnostic_patch),
+                'efuse_patch_sha256': sha(efuse_patch),
                 'spl_measurement_patches': measurement_patches,
                 'rcpu_firmwares': firmwares,
                 'rpmi_contract': contract,

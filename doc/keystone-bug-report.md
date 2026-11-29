@@ -125,7 +125,7 @@
 | KSB-099 | Pico-ITX同梱FITでLinuxの副hart 1〜15が起動しない | OP-TEE終了後にハードウェアHSMで再開。OpenSBIがPMP設定を省略し、枠0の読み戻しに失敗 | `223c5f2` でPMP再設定を実装。QEMUで保持時と消失時を確認。実機で副hart 1〜15のPMP再設定と16 CPU起動を確認 |
 | KSB-100 | Pico-ITX同梱FITで組み込みwatchdog初期化がpanic | `spa_wdt_probe()` が保護中のMPMU ARSRを読み出す。現行のMMIO仲介に該当レジスタがない | `223c5f2` でMMIO仲介を追加。実機でwatchdog初期化を通過しログインを確認。watchdogによるリセットは未試験 |
 | KSB-101 | 実機のfTPM TA配置直後にLinuxコマンドが起動不能になる | Rust coreutilsの `install -D` が `/lib` のリンクを実ディレクトリに置換し、動的ローダーへのパスを失う | ディレクトリ作成とファイル配置を分離。[復旧・再試験](#ksb-101) |
-| KSB-102 | Pico-ITXの同居RAM起動でU-BootがFDTメモリー予約に失敗する | 採取時のinitrd予約、framebuffer予約、RCPU1とM-modeの重複予約が同じ起動で警告になる | 予約定義とLMB登録順の修正案を作成。実機での修正・再試験は未実施。[詳細](#ksb-102) |
+| KSB-102 | Pico-ITXの同居RAM起動でU-BootがFDTメモリー予約に失敗する | 採取時のinitrd予約、framebuffer予約、RCPU1とM-modeの重複予約が同じ起動で警告になる | 古いinitrdとRCPU1の重複予約を生成時に除去。QEMUでfTPM・IMA回帰確認。framebufferと実機の警告消失は未確認。[詳細](#ksb-102) |
 | KSB-077 | KeystoneのPMP初期化で設定ビットが別の枠に残る | `pmp_init()` が `PMP_SET` の更新値をループ間で再利用 | K3で枠ごとの消去に修正、QEMUで枠13の拒否が解消 |
 | KSB-041 | attestor統合時に負荷・2 OCALLのループを削除 | samples統合の変更 | 復元済・Sstc on/off実QEMU PASS |
 
@@ -2329,5 +2329,7 @@ Keystone・OP-TEE同梱FITのU-Bootが、Linux用FDTのメモリー予約4件で
 2つのRCPU1予約が既存のM-mode予約に含まれることを確認した。framebufferに対応する
 LMB上の競合元は未確定。Linux起動、Keystone、fTPM・IMAの動作は確認済み。
 基板由来のFDTを再利用した際の予約と参照U-Bootの処理の組み合わせで観測した症状であり、
-上流Keystoneの不具合としての帰属は確認していない。修正候補の実機検証は未実施。
+上流Keystoneの不具合としての帰属は確認していない。Linux用DTB生成時に古いinitrd予約と
+参照されていないRCPU1集約予約を除く修正を実装し、16 hart QEMUでルート切り替え後の
+fTPM・IMAのPCR 10照合が成功した。参照U-Bootの実機警告の消失は未検証。
 [予約とeFuse電源の修正案・判定方法](jupiter2-coexistence-16-pmp-plan.md#uboot-fdt-reservation-fix-plan)
