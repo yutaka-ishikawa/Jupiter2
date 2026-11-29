@@ -149,5 +149,21 @@ PCR 10が更新されることを確認する。ファイル測定ポリシー�
 
 Jupiter2の標準Kconfigを解決し、手順1の設定値を確認した。
 16 hart QEMUでは、移植したカーネルのフックと早期起動ヘルパーを使い、試験用のramfsへ
-切り替えた後にIMA測定とPCR 10の更新を確認した。Pico-ITX実機のBianbu rootfsを使った起動と
-実機でのinitramfs-toolsによる生成・引き継ぎは未検証。
+切り替えた後にIMA測定とPCR 10の更新を確認した。
+
+<a id="bianbu-hardware-result"></a>
+### Pico-ITX実機のBianbu起動結果
+
+2026年11月29日、Keystone＋OP-TEE同梱FITをUSB RAM起動し、早期fTPM登録用initrdを指定して
+Bianbu 4.0.4にログインした。実機の操作者はKeystone、OP-TEE、fTPM、Linux IMAの連携動作を確認した。
+確認時点のリポジトリ版は `Keystone-optee-ftpm-ima-integration-v0`（`c3d68fcce`）。
+
+添付UARTログで、起動引数 `ima_ftpm=1 ima_hash=sha256` と
+`ima: fTPM preparation completed before IMA initialization` を確認した。
+新しいFITによる起動区間ではOP-TEEの `trace_syscall` は出力されなかった。
+使用した `ram-boot-keystone.itb` のSHA-256は
+`0262b2248c12585c4ee31d68e0fae03c4a413d9ecd9529a23fbd45ebcb8286d5`。
+
+このBianbu試験のPCR 10の実測値は記録していない。
+試験用Imageとinitramfsで採取・照合したPCR 10の値は別の記録にある。
+[Pico-ITXの試験用Imageでの結果](jupiter2-ftpm-ima-hardware-test.md#4-pico-itx実機の結果)

@@ -482,9 +482,11 @@ buildとinstallには同じ`K3_BUILD_DIR`、`KEYSTONE_BUILD_DIR`、`PREFIX`を�
 <a id="status"></a>
 ## 6. 既知の制約・不具合・検証状況
 
-- Pico-ITX実機で、試験用ImageとinitramfsによるIMA＋fTPMのPCR 10更新を確認済みです。
-  通常のBianbu initrdへの組み込みでは、QEMUのルート切り替え後にPCR 10更新を確認済みで、実機起動は未検証です。
-  [実機の試験結果](doc/jupiter2-ftpm-ima-hardware-test.md) · [Bianbu導入手順](doc/jupiter2-ftpm-ima-bianbu.md)
+- 2026年11月29日、Pico-ITX実機のBianbu起動でKeystone・OP-TEE・fTPM・Linux IMAの連携動作を確認しました。
+  確認時点のソースに `Keystone-optee-ftpm-ima-integration-v0` タグを付けています。
+  [Bianbu実機確認の記録](doc/jupiter2-ftpm-ima-bianbu.md#bianbu-hardware-result)
+- 試験用Imageとinitramfsによる実機試験では、測定ダイジェストから再計算したPCR 10が実測値と一致しました。
+  [試験用Imageでの実機結果](doc/jupiter2-ftpm-ima-hardware-test.md#4-pico-itx実機の結果)
 - 評価用の早期fTPM構成では、再起動するとfTPMのストレージ状態は失われます。
 - 実機では販売元版を含む参照RAM起動経路でU-Boot・UFS・Linux起動を確認しています。
 - KSB-073修正後は、実QEMUのLinux guestで提供hello二種を一律/混在PMP構成とCPU3/8で実行し、計8回の正常終了を確認しました。
