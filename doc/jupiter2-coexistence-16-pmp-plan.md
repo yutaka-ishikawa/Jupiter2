@@ -411,3 +411,62 @@ EnclaveとTAの同時実行、fTPM・IMA、DMA保護、実行時のPMP検査は�
 SHA-256、対象hart、UART、試験結果を残す。各項目にビルド、静的照合、QEMU実行、実機実行の
 到達点を記録する。KSB-092とKSB-093に修正コミットと確認範囲を追記し、実機ビルド・導入手順に
 合格した入力、検証コマンド、切り戻し手順を反映する。
+
+<a id="uboot-fdt-reservation-fix-plan"></a>
+## U-Bootのメモリー予約とeFuse電源の警告を解消する案
+
+2026年11月30日時点の修正案。Keystone・OP-TEE同梱FITでBianbuを起動する際に、
+U-Bootが予約メモリー4件と `efuse_power` の警告を出す。警告が出た構成で
+Linux起動とfTPM・IMAの連携は確認済み。修正候補の実機試験は未実施。
+[既存のUARTログ](evidence/jupiter2-coexistence-16-pmp/2026-11-28-pico-itx-linux-boot-pass-uart.txt) ·
+[Bianbu実機確認](jupiter2-ftpm-ima-bianbu.md#bianbu-hardware-result)
+
+### Linux用DTBと予約順序の修正案
+
+入力の採取済みLinux DTBを逆コンパイルし、現在の警告と照合した。
+範囲の末尾は含まない。
+
+| UARTのアドレスとサイズ | 採取済みLinux DTBでの定義 | 修正候補 |
+| --- | --- | --- |
+| `0x3f9760000`、`0x261b9c9` | FDTヘッダーの `/memreserve/`。採取時の `/chosen/linux,initrd-start` から `linux,initrd-end`（`0x3fbd7b9c9`）に一致 | Linux用DTBの生成時に、採取時のinitrdに完全一致する予約と、対応する古い `linux,initrd-start/end` を取り除く。今回のinitrdの範囲は起動時にU-Bootが設定する |
+| `0x3fe000000`、`0x02000000` | `/reserved-memory/framebuffer@3,fe000000` | U-BootのLMB登録元と表示機能が実際に使う範囲を先に照合する。既存の同一用途・同一範囲を互換の属性で二重登録している場合に限り一元化する |
+| `0x100800000`、`0x00200000` と `0x100a00000`、`0x00200000` | `rcpu1_runtime@100800000` と `rcpu1_heap@100a00000`。両方とも `mmode_resv5@1,800000`（`0x100800000`〜`0x100c00000`）に含まれる | RCPU1が参照する両ノードのアドレスとphandleを維持する。集約側 `mmode_resv5` の参照と保護範囲を確認し、集約側に独立した利用者がいなければ、同じ4 MiBを覆う2つの `no-map` ノードで予約を表す |
+
+今回U-Bootが移動したinitrdは `0x3f9488000`〜`0x3fbd6dc6b` で、採取時の古い
+initrd予約と重なる。生成器に入れる場合は、ヘッダーの予約をアドレスとサイズで照合する。
+`chosen` の範囲が欠ける、複数の候補がある、または範囲が一致しない場合は、その予約の由来を
+確認する。OP-TEEのCore・共有メモリーなど、別用途の予約は維持する。
+
+参照U-Bootの `boot/bootm.c` は、ramdisk移動に続いてLinux用FDTの予約をLMBに登録する経路を
+持つ。`lib/lmb.c` は部分重複や属性の異なる同一範囲を拒否する。
+警告時のLMBの既存ベース・サイズ・属性・登録元を採取し、実際の予約範囲を確定する。
+必要に応じてLinux用FDTの有効な予約をramdisk・FDTの再配置前に取り込む順序変更を試す。
+正当な既存予約を満たした場合と、解消されていない競合を区別し、警告メッセージだけを消さない。
+RCPU1のリソース処理で出る `-22` は別途、リソース表とDTの参照を照合する。
+[採取済みLinux DTB](../hardware/jupiter2/captures/20261108-075700/running.dtb) ·
+[参照U-Bootのbootm](https://github.com/ganboing/u-boot-k3/blob/4c294a06c14e46e9c9cc934373c3e63919703017/boot/bootm.c) ·
+[LMB実装](https://github.com/ganboing/u-boot-k3/blob/4c294a06c14e46e9c9cc934373c3e63919703017/lib/lmb.c)
+
+### eFuse電源の警告を解消する案
+
+`drivers/misc/spacemit_k1x_efuse.c` の `find_efuse_regulator()` は、
+Linuxに渡すDTBとは別のU-Boot制御FDT（`gd->fdt_blob`）で `efuse_power` を検索する。
+現行コードではaliasがなくてもprobeの初期設定は続行する。
+Pico-ITXの基板資料と販売元の制御DTを照合し、書き込み用regulatorが実装されている場合は、
+正しいノードとaliasを参照U-Bootの制御DT側へ反映する。
+書き込み用電源が提供されない構成では、読み取り時のprobeから書き込み用regulator検索を
+分離し、書き込み要求時にのみ電源を検査する。電源を確認できない場合は書き込み要求を拒否する。
+任意のregulatorをaliasに割り当てず、今回の確認は読み取り経路と起動ログで行う。
+[参照U-BootのeFuseドライバー](https://github.com/ganboing/u-boot-k3/blob/4c294a06c14e46e9c9cc934373c3e63919703017/drivers/misc/spacemit_k1x_efuse.c)
+
+### 実機での判定
+
+1. 検証済みのFSBL・同梱FIT・Linux用DTBを復旧用に保持する。別名の試験用DTBを用意し、
+   まず古いinitrd予約だけを除いた構成をUSB RAM起動する。残りの変更は一つずつ適用する。
+2. `dtc -I dtb -O dts` で変更前後を比較し、`/reserved-memory`、`/chosen`、RCPU1の
+   `memory-region` とU-Boot制御DTの差分を確認する。再配置後のkernel・initrd・FDTの
+   範囲が有効な予約領域と交差せず、Linuxに引き渡されたinitrdの開始・終了が実際の範囲と合うことを確認する。
+3. UARTで対象の5件が消えること、Linuxの予約重複が解消すること、画面とRCPUの動作に
+   回帰がないことを確認する。Bianbuにログインし、Keystoneの両サンプル、
+   OP-TEE経由のfTPM応答、IMAの測定ログから再計算したPCR 10と実測値の一致を再確認する。
+   同梱構成の試験ではUSB RAM起動を使い、NORやeFuseへ書き込まない。
