@@ -3,7 +3,7 @@
 Pico-ITXをUSB RAM起動し、IMAのファイル測定がfTPMのSHA-256バンクのPCR 10を
 更新することを確認する。16 hartのJupiter2 QEMUでは、IMA初期化前にfTPMを登録すると
 測定ログから計算した期待値にPCR 10が更新され、初期化後に登録するとPCR 10は変化しなかった。
-この手順の実機での結果は未検証。[QEMUの試験結果](jupiter2-ftpm-ta-test.md#ftpmとlinux-imaのqemu試験)
+Pico-ITX実機では早期登録とPCR 10の更新を確認した。[QEMUの試験結果](jupiter2-ftpm-ta-test.md#ftpmとlinux-imaのqemu試験)
 
 試験用カーネルは、通常の `/init` より前に `/ima-ftpm-prepare` を呼ぶ。
 このヘルパーが `tee-supplicant` を起動し、fTPMドライバーをロードする。
@@ -123,3 +123,23 @@ python3 scripts/tests/jupiter2-ftpm-ima-verify.py early \
 `fTPM preparation status=` の前後を確認する。
 通常のBianbuに戻すときは、次の起動で従来のImage・initrd・起動引数を選ぶ。
 通常のBianbu起動への早期登録の組み込みは、この試験の後に行う。
+
+## 4. Pico-ITX実機の結果
+
+2026年11月29日、試験用Imageとinitramfsを使ったUSB RAM起動で、Linuxは8 CPUをオンラインにした。
+早期ヘルパーが成功し、IMAが `/ima-probe` を測定した。ゲストの終了コードは0で、電源断ログも出た。
+
+```text
+smp: Brought up 1 node, 8 CPUs
+ima: QEMU fTPM preparation status=0
+IMA_PCR_BEFORE bf0d858e3904704b36740bc2ddcf4820b93a9323c1098338b7c38e338735257b
+IMA_PCR_AFTER a70fe73f317011f0b14b721677660d0b85e5b71ce3a841a464aabfcf85c16753
+IMA_MEASUREMENT 10 521d33344b5a3b5260a03d761807b3405dae1089cdaf551155f9ac43da3f3638 ima-ng sha256:4498bebfaf8fa9056287f568526dbee37e38f53399155a3df5c48ccd4463b5c4 /ima-probe
+IMA_GUEST_RESULT=0
+reboot: Power down
+```
+
+開発PCの `probe` のSHA-256と測定ログのファイルダイジェストが一致した。
+測定ログから再計算したPCR 10の期待値も `IMA_PCR_AFTER` と一致したため、実機連携は合格。
+当時のQEMU用スクリプトは16 CPU固定の起動マーカーを要求したため、8 CPUの実機ログには
+同じダイジェスト計算を別途実行した。通常のBianbu起動はこの試験の対象外。
