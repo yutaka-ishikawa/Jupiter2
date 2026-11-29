@@ -236,6 +236,22 @@ export CROSS_COMPILE=/opt/riscv/bin/riscv64-linux-gnu-
 `JOBS` はビルドの並列数です。例えば `make keystone JOBS=20` でその実行の並列数を20にします。
 初回のQEMU・ゲストツール・rootfs等の準備には、外部ソースの取得が発生する場合があります。
 
+#### 実機向け成果物の出力先
+
+以下は、開発PCで各作成手順のコマンドを実行するときに設定するシェル変数です。
+設定したパスは `printf '%s\n' "$OUT_RAM_BOOT"` のように確認できます。
+
+| 変数 | 成果物と出力先の例 |
+| --- | --- |
+| `OUT_RAM_BOOT` | RAM起動用のFSBL、統合FIT、Linux用DTB。例 `work/jupiter2-ram-boot/keystone-optee-<日時>/` |
+| `OUT_RAM_BUNDLE` | USB RAM転送用の `ram-boot-bundle.tar.gz`。例 `$OUT_RAM_BOOT/ram-boot-bundle/` |
+| `OUT_NOR_BUNDLE` | Linux Image・モジュール・Keystoneアプリを含む通常bundle。例 `work/jupiter2-release-<日時>/` |
+| `OUT_NOR_FIRMWARE` | OpenSBIのFITのみを含むNOR用bundle。例 `work/jupiter2-firmware-<日時>/` |
+
+同梱FITは `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb`、
+Linuxの配置に使う通常bundleは `$OUT_NOR_BUNDLE/bundle.tar.gz` にあります。
+[実機向けビルド手順](doc/jupiter2-build-install-test.md)
+
 ### 3.2 開発用の全体ビルドと出力先（任意）
 
 ```bash
