@@ -15,7 +15,7 @@
 ```bash
 JUPITER2_ROOT="$PWD"
 # ビルド手順で設定したOUT環境変数を使います。
-REL="$OUT/release"
+REL="$OUT_RAM_BOOT/release"
 FIT=ram-boot-keystone.itb
 ```
 

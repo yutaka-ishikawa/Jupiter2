@@ -35,8 +35,8 @@ Pico-ITXの16枠同梱構成は、実機用FITとLinux用DTBの生成を開発PC
 ## 3. 開発ホストで候補をビルドする
 
 開発PCでの依存ツール導入、Linux・OpenSBIのビルド、NOR用bundleの作成は
-実機用ビルド手順書に従う。通常bundleの成果物は`$OUT/bundle.tar.gz`と
-`$OUT/bundle.tar.gz.sha256`。
+実機用ビルド手順書に従う。通常bundleの成果物は`$OUT_NOR_BUNDLE/bundle.tar.gz`と
+`$OUT_NOR_BUNDLE/bundle.tar.gz.sha256`。
 [Linuxカーネルのビルド](jupiter2-build-install-test.md#linux-kernel-build) ·
 [NOR導入用bundleの作成](jupiter2-build-install-test.md#nor-bundle)
 
@@ -53,7 +53,7 @@ fTPMを使う場合は、実機用Linuxをビルドした後、対象CoreのTA�
 
 開発PCで[実機用ビルド手順の第2章](jupiter2-build-install-test.md#nor-bundle)を実行し、
 Linux Image・モジュール・Keystoneアプリを含む通常bundleを作成する。
-生成先は開発PCの `$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256`。
+生成先は開発PCの `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256`。
 USB RAM起動用の `ram-boot-bundle.tar.gz` はFSBLと統合FITの転送に使う。
 通常bundleの2ファイルを実機へコピーする。
 以下は実機の`$HOME/tmp`へコピーした例。展開済みの`bundle/`がある場合は、
@@ -234,7 +234,7 @@ Keystoneのみの試験では実機向けに準備した`k3-pico-itx-keystone.dt
 [Keystone用DTBの作成と配置](jupiter2-keystone-app-test.md#2-別名の試験用linux-dtbを作る開発pc)
 
 OP-TEE入りのFITでは、同じFITビルドから生成したLinux用DTBを使う。
-以下は第1.5節の`$OUT/release/images/k3-pico-itx-keystone-optee.dtb`を
+以下は第1.5節の`$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb`を
 実機の`$HOME/tmp`へ転送済みの場合の例。`DTB_DIR`は実機の起動に使うディレクトリに合わせる。
 元の起動用DTBを保持できるよう、別名で配置する。
 [OP-TEE入りFITとLinux用DTBの生成](jupiter2-build-install-test.md#optee-fit-build)

@@ -4,11 +4,17 @@ USBで一時起動する場合はRAM起動用のFSBLと統合FITを作ります�
 
 Keystoneのみの構成で生成されるファイルは次の2つです。
 
-- `$OUT/release/images/FSBL.bin`
-- `$OUT/release/images/ram-boot-keystone.itb`
+- `$OUT_RAM_BOOT/release/images/FSBL.bin`
+- `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb`
 
-`$OUT` はビルド時に指定する出力ディレクトリです。以下の実行例では
-リポジトリ直下の `work/jupiter2-ram-boot/keystone-<日時>/` です。
+出力先は用途ごとにシェル変数を設定します。この手順書の例では以下のディレクトリを使います。
+
+| 変数 | 生成物 | 出力先の例 |
+| --- | --- | --- |
+| `OUT_RAM_BOOT` | RAM起動用FSBL・統合FIT・対応するLinux用DTB | `work/jupiter2-ram-boot/keystone-optee-<日時>/` |
+| `OUT_RAM_BUNDLE` | USB RAM転送用bundle | `$OUT_RAM_BOOT/ram-boot-bundle/` |
+| `OUT_NOR_BUNDLE` | Linux Image・モジュール・アプリも含む通常bundle | `work/jupiter2-release-<日時>/` |
+| `OUT_NOR_FIRMWARE` | OpenSBIのFITのみを含むNOR用bundle | `work/jupiter2-firmware-<日時>/` |
 
 実機のOpenSBI用NOR区画へ導入する場合は、容量を採取して配布用bundleを作ります。
 RAM起動用は次の3構成から選びます。
@@ -194,9 +200,9 @@ IMA初期化より前にfTPMを登録する起動経路を使用します。
 ### 1.1 Keystoneのみ
 
 ```bash
-OUT="$PWD/work/jupiter2-ram-boot/keystone-$(date +%Y%m%d-%H%M%S)"
-JOBS=20 bash scripts/build-jupiter2-ram-boot.sh "$OUT"
-ls -lh "$OUT/release/images/"
+OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-$(date +%Y%m%d-%H%M%S)"
+JOBS=20 bash scripts/build-jupiter2-ram-boot.sh "$OUT_RAM_BOOT"
+ls -lh "$OUT_RAM_BOOT/release/images/"
 ```
 
 出力は同じビルドの `release/images/FSBL.bin` と
@@ -227,17 +233,17 @@ ls -lh "$OUT/release/images/"
 ```bash
 CAPTURE_ID=20261124-165032  # 実機で採取したIDに置き換える
 CAPTURE_DIR="$PWD/hardware/jupiter2/captures/$CAPTURE_ID"
-OUT="$PWD/work/jupiter2-ram-boot/keystone-capture-$(date +%Y%m%d-%H%M%S)"
+OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-capture-$(date +%Y%m%d-%H%M%S)"
 FASTBOOT_LOG="$CAPTURE_DIR/spl-fastboot.log" \
-  JOBS=20 bash scripts/build-jupiter2-ram-boot.sh "$OUT"
+  JOBS=20 bash scripts/build-jupiter2-ram-boot.sh "$OUT_RAM_BOOT"
 ```
 
 <a id="ram-boot-variables"></a>
 ### RAM起動用の設定変数
 
-`OUT` は上の実行例で設定するシェル変数です。ビルドスクリプトには
+`OUT_RAM_BOOT` は上の実行例で設定するシェル変数です。ビルドスクリプトには
 出力先の位置引数として渡します。`export` は不要です。ビルド後は同じシェルの
-`OUT` をRAM起動ガイドで引き継ぎ、`REL="$OUT/release"` として使います。
+`OUT_RAM_BOOT` をRAM起動ガイドで引き継ぎ、`REL="$OUT_RAM_BOOT/release"` として使います。
 以下の環境変数でビルド設定を上書きできます。
 
 | 変数 | 既定値と用途 |
@@ -271,7 +277,7 @@ export CROSS_COMPILE=riscv64-linux-gnu-
 SPL_DOWNLOAD_BYTES=0x20000000
 # 今回の販売元版で使用した実行時予約領域。別ビルドではBSS/heap/stack等も確認する。
 VENDOR_SBI_RESERVE_BYTES=0x00100000
-OUT="$PWD/work/jupiter2-ram-boot/reference-vendor-$(date +%Y%m%d-%H%M%S)"
+OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/reference-vendor-$(date +%Y%m%d-%H%M%S)"
 
 python3 scripts/build-jupiter2-reference-ram-boot.py \
   --opensbi-bin hardware/jupiter2/vendor/fw_dynamic.bin \
@@ -281,11 +287,11 @@ python3 scripts/build-jupiter2-reference-ram-boot.py \
   --opensbi-reserve-bytes "$VENDOR_SBI_RESERVE_BYTES" \
   --max-download-bytes "$SPL_DOWNLOAD_BYTES" \
   --cross-compile "$CROSS_COMPILE" \
-  --output "$OUT"
+  --output "$OUT_RAM_BOOT"
 
 ```
 
-生成先は `$OUT/release/images/` で、ファイルは `FSBL.bin` と
+生成先は `$OUT_RAM_BOOT/release/images/` で、ファイルは `FSBL.bin` と
 `ram-boot-vendor.itb` です。
 
 ### 1.2 OP-TEE入り構成の共通準備
@@ -371,7 +377,7 @@ SBI_OUT="$PWD/.build-k3/firmware/build-opensbi-k3-optee"
 make -C opensbi -j20 O="$SBI_OUT" PLATFORM=generic \
   PLATFORM_DEFCONFIG=k3_defconfig CROSS_COMPILE="$CROSS_COMPILE"
 SBI="$SBI_OUT/platform/generic/firmware/fw_dynamic"
-OUT="$PWD/work/jupiter2-ram-boot/optee-only-$(date +%Y%m%d-%H%M%S)"
+OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/optee-only-$(date +%Y%m%d-%H%M%S)"
 VARIANT=vendor
 ```
 
@@ -389,14 +395,14 @@ Linuxと対応するKeystoneドライバを用意します。
 ```bash
 make opensbi JOBS=20
 SBI="$PWD/.build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic"
-OUT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
+OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
 VARIANT=keystone
 ```
 
 <a id="optee-fit-build"></a>
 ### 1.5 OP-TEE入りFITを作る（1.3・1.4共通）
 
-選んだ構成で設定した `SBI`、`OUT`、`VARIANT` と、1.2節の `TEE_BIN`・`TEE_ELF` を同じシェルで引き継ぎます。
+選んだ構成で設定した `SBI`、`OUT_RAM_BOOT`、`VARIANT` と、1.2節の `TEE_BIN`・`TEE_ELF` を同じシェルで引き継ぎます。
 
 OpenSBI側は参照U-BootのPico-ITX用DTBをベースに、ビルド中に
 OP-TEEドメイン、Coreと共有メモリの予約、MPXY設定を生成します。
@@ -421,19 +427,19 @@ python3 scripts/build-jupiter2-reference-ram-boot.py \
   --opensbi-bin "$SBI.bin" --opensbi-elf "$SBI.elf" \
   --esos-itb hardware/jupiter2/vendor/esos.itb --esos-configuration "$ESOS_CONFIGURATION" \
   "${OPTEE_FIT_ARGS[@]}" --variant "$VARIANT" --cross-compile "$CROSS_COMPILE" \
-  --jobs 20 --output "$OUT"
+  --jobs 20 --output "$OUT_RAM_BOOT"
 
 FIT="ram-boot-$VARIANT.itb"
-dumpimage -l "$OUT/release/images/$FIT"
-fdtget -t s "$OUT/release/images/$FIT" /configurations/conf_11 loadables
-(cd "$OUT/release" && sha256sum -c records/FSBL.bin.sha256 "records/$FIT.sha256")
+dumpimage -l "$OUT_RAM_BOOT/release/images/$FIT"
+fdtget -t s "$OUT_RAM_BOOT/release/images/$FIT" /configurations/conf_11 loadables
+(cd "$OUT_RAM_BOOT/release" && sha256sum -c records/FSBL.bin.sha256 "records/$FIT.sha256")
 ```
 
 一覧に `optee` があり、Coreのロード・エントリアドレスが `0x171000000` で
 `tee.elf` の配置と一致することを確認します。同梱構成とKeystoneのみのFITは
 同じファイル名になるため、出力ディレクトリで区別してください。
 
-指定したDTBはFITのFDTイメージに格納され、`$OUT/records/opensbi-uboot.dtb` にも保存されます。
+指定したDTBはFITのFDTイメージに格納され、`$OUT_RAM_BOOT/records/opensbi-uboot.dtb` にも保存されます。
 ビルダーはOP-TEEエントリアドレスとMPXYのドメイン参照を検証します。
 実機のhart構成、メモリ予約、PMP、Linux用DTBの `/firmware/optee` と
 MPXYチャネルの対応は別途確認します。
@@ -443,9 +449,9 @@ Linux用DTBのMPXY接続は、同じOpenSBI用DTBから生成します。
 
 ```bash
 LINUX_DTB="${LINUX_DTB:-$PWD/hardware/jupiter2/captures/20261108-075700/running.dtb}"
-LINUX_OPTEE_DTB="$OUT/release/images/k3-pico-itx-keystone-optee.dtb"
+LINUX_OPTEE_DTB="$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb"
 python3 scripts/prepare-jupiter2-optee-linux-dtb.py \
-  "$OUT/records/opensbi-uboot.dtb" "$LINUX_DTB" "$LINUX_OPTEE_DTB"
+  "$OUT_RAM_BOOT/records/opensbi-uboot.dtb" "$LINUX_DTB" "$LINUX_OPTEE_DTB"
 fdtget -t s "$LINUX_OPTEE_DTB" /firmware/optee compatible
 fdtget -t x "$LINUX_OPTEE_DTB" /firmware/optee mboxes
 ```
@@ -467,7 +473,7 @@ fdtget -t x "$LINUX_OPTEE_DTB" /firmware/optee mboxes
 標準の入力で生成したOpenSBI用DTBの `heap-size` は16進数の `30000` です。
 
 ```bash
-fdtget -t x "$OUT/records/opensbi-uboot.dtb" /chosen/opensbi-config heap-size
+fdtget -t x "$OUT_RAM_BOOT/records/opensbi-uboot.dtb" /chosen/opensbi-config heap-size
 ```
 
 FSBL・FIT・Linux用DTBの生成とハッシュ照合をホストで確認しました。実機のUSB RAM起動では、
@@ -481,8 +487,8 @@ FSBL・FIT・Linux用DTBの生成とハッシュ照合をホストで確認し�
 
 - **Keystone入り（OP-TEE同梱を含む）**。ここでいったん[第2章](#nor-bundle)へ進み、
   第1章で用意したLinuxとKeystoneドライバを含む通常bundle
-  （`$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256`）を作ります。
-  第2章の `OUT` は通常bundleの出力先です。第1章のRAM起動用の出力先を控えておきます。
+  （`$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256`）を作ります。
+  第2章では通常bundleの出力先を `OUT_NOR_BUNDLE` に設定します。
   [実機スタック導入手順の第4節](milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査)で
   実機へ転送・展開し、第6節でImageとモジュールを配置してから、この節のUSB RAM起動へ進みます。
 - **USB RAM起動**。第1.1節または第1.5節で生成したFSBLと統合FITを使います。
@@ -558,16 +564,16 @@ sudo tpm2_pcrread -T device:/dev/tpmrm0 sha256:10
 <a id="ram-boot-bundle"></a>
 ### 1.7 BootROMからRAM上で起動するFSBLと統合FITをbundleにする
 
-第1章で作成した参照ビルダーの `$OUT/release` を使います。
+第1章で作成した参照ビルダーの `$OUT_RAM_BOOT/release` を使います。
 Keystoneのみ、OP-TEEのみ、同梱構成のどれでも、同じビルドの
 `FSBL.bin` と統合FITを対で包装します。既存のreleaseからも作成できます。
-開発PCのリポジトリルートで、ビルド時に設定した `OUT` を引き継いで実行します。
+開発PCのリポジトリルートで、ビルド時に設定した `OUT_RAM_BOOT` を引き継いで実行します。
 
 ```bash
-BUNDLE_OUT="$OUT/ram-boot-bundle"
+OUT_RAM_BUNDLE="$OUT_RAM_BOOT/ram-boot-bundle"
 python3 scripts/package-jupiter2-ram-boot.py \
-  --release "$OUT/release" --output "$BUNDLE_OUT" &&
-  (cd "$BUNDLE_OUT" && sha256sum -c ram-boot-bundle.tar.gz.sha256)
+  --release "$OUT_RAM_BOOT/release" --output "$OUT_RAM_BUNDLE" &&
+  (cd "$OUT_RAM_BUNDLE" && sha256sum -c ram-boot-bundle.tar.gz.sha256)
 ```
 
 `--output` には新しいディレクトリを指定します。スクリプトは
@@ -575,7 +581,7 @@ releaseのマニフェストからFITを選び、FSBLとFITのSHA-256を確認�
 アーカイブと同じ内容の `release/` も出力します。
 
 ```text
-$BUNDLE_OUT/
+$OUT_RAM_BUNDLE/
 ├── ram-boot-bundle.tar.gz
 ├── ram-boot-bundle.tar.gz.sha256
 └── release/
@@ -609,7 +615,7 @@ bootfsへ配置し、Linux起動時に指定します。
 ```
 
 実機への転送は、展開した `release/` の `README-RAM-BOOT.md` に従います。
-生成直後の `$BUNDLE_OUT/release` も同じ手順で使えます。
+生成直後の `$OUT_RAM_BUNDLE/release` も同じ手順で使えます。
 Linux側の配置と、USB RAM起動後の起動確認は第1.6節に従います。
 Keystone入りのLinux側のファイルは、第2章の通常bundleから配置します。
 [実機への配置と起動確認](#16-実機への配置と起動確認) ·
@@ -642,30 +648,30 @@ SPL Fastbootの `max-download-size` はUSB RAM転送の上限です。
 [Linuxカーネルのビルド](#linux-kernel-build)
 
 ```bash
-OUT="$PWD/work/jupiter2-release-$(date +%Y%m%d-%H%M%S)"
+OUT_NOR_BUNDLE="$PWD/work/jupiter2-release-$(date +%Y%m%d-%H%M%S)"
 (
     set -eu
     python3 scripts/check-jupiter2-install-capacity.py \
       --capacity-bytes "${CAPACITY:?先に実機のNOR区画容量を設定してください}"
     make opensbi JOBS=20
-    python3 scripts/build-jupiter2-install-image.py --capacity-bytes "$CAPACITY" --output "$OUT"
-    cd "$OUT"
+    python3 scripts/build-jupiter2-install-image.py --capacity-bytes "$CAPACITY" --output "$OUT_NOR_BUNDLE"
+    cd "$OUT_NOR_BUNDLE"
     sha256sum -c bundle.tar.gz.sha256
 )
 ```
 
-生成物は、開発PCで上のコマンドの `OUT` に指定したディレクトリの下にあります。
+生成物は、開発PCで上のコマンドの `OUT_NOR_BUNDLE` に指定したディレクトリの下にあります。
 コマンド例では、リポジトリ直下の `work/jupiter2-release-<日時>/` です。
 
 | パス | 内容 |
 | --- | --- |
-| `$OUT/bundle/firmware/fw_dynamic.itb` | OpenSBIのFIT |
-| `$OUT/bundle.tar.gz` | Linux Image・モジュール・Keystoneアプリなどを含む通常bundle |
-| `$OUT/bundle.tar.gz.sha256` | 通常bundleのSHA-256照合ファイル |
+| `$OUT_NOR_BUNDLE/bundle/firmware/fw_dynamic.itb` | OpenSBIのFIT |
+| `$OUT_NOR_BUNDLE/bundle.tar.gz` | Linux Image・モジュール・Keystoneアプリなどを含む通常bundle |
+| `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` | 通常bundleのSHA-256照合ファイル |
 
 包装時に最終ITB全体が対象NOR区画に収まるか、
 Linux Imageとドライバが対応するかを検査します。
-実機へ転送するのは `$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256` です。
+実機へ転送するのは `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` です。
 展開後の事前検査、Linuxの配置とinitrd生成、起動確認は実機導入手順に従います。
 [bundleの転送と事前検査](milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査) ·
 [実機へのImage・モジュール配置とinitrd生成](milkv-jupiter2-stack-install.md#6-新linuxとアプリを追加配置する)
@@ -677,10 +683,10 @@ Linux Imageとドライバが対応するかを検査します。
 対象実機から測定した同じ`CAPACITY`と、新しい出力先を指定します。
 
 ```bash
-OUT="$PWD/work/jupiter2-firmware-$(date +%Y%m%d-%H%M%S)"
+OUT_NOR_FIRMWARE="$PWD/work/jupiter2-firmware-$(date +%Y%m%d-%H%M%S)"
 python3 scripts/build-jupiter2-install-image.py --firmware-only \
-  --capacity-bytes "${CAPACITY:?先に実機のNOR区画容量を設定してください}" --output "$OUT" &&
-  (cd "$OUT" && sha256sum -c bundle.tar.gz.sha256)
+  --capacity-bytes "${CAPACITY:?先に実機のNOR区画容量を設定してください}" --output "$OUT_NOR_FIRMWARE" &&
+  (cd "$OUT_NOR_FIRMWARE" && sha256sum -c bundle.tar.gz.sha256)
 ```
 
 別途確認したBINを使う場合は、`--firmware-bin /absolute/path/fw_dynamic.bin`を追加します。

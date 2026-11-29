@@ -355,7 +355,7 @@ printf 'OpenSBI NOR区画容量: %s bytes\n' "$CAPACITY"
 ```
 
 同じ端末で実機用ビルド手順の**第2章**のbundle作成コマンドを実行し、
-通常bundle `$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256` を作ります。
+通常bundle `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` を作ります。
 標準の同梱構成ではこのbundleからLinux Image、同じビルドのモジュール、Keystoneドライバーと
 アプリを実機に配置します。USB RAM転送には3.7節で生成した同梱FITを使います。
 [通常bundleの作成](doc/jupiter2-build-install-test.md#nor-bundle)
