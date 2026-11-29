@@ -209,7 +209,26 @@ sudo bash scripts/install-build-deps.sh
 sudo apt-get install -y u-boot-tools lzop fastboot
 ```
 
-コンパイルは通常ユーザーで実行します。既定のcross prefixは`riscv64-linux-gnu-`です。
+コンパイルは通常ユーザーで実行します。依存ツールの導入後、開発PCのリポジトリルートで
+`CROSS_COMPILE` を設定します。これはクロスコンパイラーのコマンド名の接頭辞で、末尾の
+`-` を含めます。例えば `gcc` を付けると `riscv64-linux-gnu-gcc` になります。
+`export` すると、同じシェルから実行したLinux・OpenSBI・OP-TEEのビルドに設定が引き継がれます。
+
+```bash
+export CROSS_COMPILE=riscv64-linux-gnu-
+"${CROSS_COMPILE}gcc" -dumpmachine
+```
+
+`riscv64-linux-gnu` と表示されたら、同じシェルでビルドを続けます。新しい端末で再開するときは
+再度設定してください。コンパイラーを独自の場所に配置した場合は、その場所を
+`PATH` に追加するか、次のように絶対パス付きの接頭辞を指定します。
+
+```bash
+export CROSS_COMPILE=/opt/riscv/bin/riscv64-linux-gnu-
+"${CROSS_COMPILE}gcc" -dumpmachine
+```
+
+`JOBS` はビルドの並列数です。例えば `make keystone JOBS=20` でその実行の並列数を20にします。
 初回のQEMU・ゲストツール・rootfs等の準備には、外部ソースの取得が発生する場合があります。
 
 ### 3.2 開発用の全体ビルドと出力先（任意）
