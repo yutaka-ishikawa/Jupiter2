@@ -87,6 +87,13 @@ grep -E '^CONFIG_(INTEGRITY|IMA|IMA_DEFAULT_TEMPLATE|IMA_DEFAULT_HASH|IMA_MEASUR
 OP-TEE入りの実機構成では、[1.2節の共通準備](#12-op-tee入り構成の共通準備)で
 Linux IMAとfTPMの設定まで揃えます。
 
+### ビルドしたLinuxを実機へ配置する
+
+実機では、同じビルドのImageとモジュールを配置し、対応するinitrdを作ります。
+Keystone入りの構成（OP-TEE同梱を含む）では、第2章で作る通常bundleからLinux側の
+ファイルを配置します。OP-TEEのみの構成では、対応するImage、モジュール、initrd、
+Linux用DTBを揃えます。
+
 <a id="hardware-ftpm-build"></a>
 ### 実機用fTPM TAとtee-supplicantのビルド
 
@@ -175,14 +182,6 @@ scp .build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar "${JUPITER2_SSH}:"
 IMA初期化より前にfTPMを登録する起動経路を使用します。
 [実機での外部TAとfTPMの検査](milkv-jupiter2-stack-install.md#外部taとftpm-taを確認する) ·
 [IMAとfTPMのPCR 10の確認](milkv-jupiter2-stack-install.md#pico-itx-ima-ftpm)
-
-### ビルドしたLinuxを実機へ配置する
-
-実機では、同じビルドのImageとモジュールを配置し、対応するinitrdを作ります。
-Keystone入りの通常bundleは実機スタック導入手順に従い、OP-TEEのみの構成は第1.6節の
-Linux用DTBと組み合わせます。
-[実機へのImage・モジュール配置とinitrd生成](milkv-jupiter2-stack-install.md#6-新linuxとアプリを追加配置する) ·
-[実機への配置と起動確認](#16-実機への配置と起動確認)
 
 <a id="ram-boot-images"></a>
 ## 1. RAM起動用のFSBLと統合FIT
@@ -592,6 +591,10 @@ bootfsへ配置し、Linux起動時に指定します。
 
 実機への転送は、展開した `release/` の `README-RAM-BOOT.md` に従います。
 生成直後の `$BUNDLE_OUT/release` も同じ手順で使えます。
+Linux側の配置と、USB RAM起動後の起動確認は第1.6節に従います。
+Keystone入りのLinux側のファイルは、第2章の通常bundleから配置します。
+[実機への配置と起動確認](#16-実機への配置と起動確認) ·
+[通常bundleの作成](#nor-bundle) ·
 [USB RAM起動ガイド](jupiter2-ram-boot-guide.md)
 
 <a id="nor-bundle"></a>
@@ -641,7 +644,8 @@ OUT="$PWD/work/jupiter2-release-$(date +%Y%m%d-%H%M%S)"
 Linux Imageとドライバが対応するかを検査します。
 実機へ転送するのは `$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256` です。
 展開後の事前検査、Linuxの配置とinitrd生成、起動確認は実機導入手順に従います。
-[bundleの転送と事前検査](milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査)
+[bundleの転送と事前検査](milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査) ·
+[実機へのImage・モジュール配置とinitrd生成](milkv-jupiter2-stack-install.md#6-新linuxとアプリを追加配置する)
 
 <a id="nor-firmware-only"></a>
 ### OpenSBIのFITだけを包装する場合
