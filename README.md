@@ -121,7 +121,7 @@ PMPの16/32個混在は[対応計画と結果](doc/jupiter2-heterogeneous-pmp-pl
 同じ `INFO_DIR` の下に区画情報・元OpenSBI・起動設定を保存します。
 バックアップのハッシュを記録し、対応する復旧方法と販売元FSBL/U-Bootの入手元も確認します。
 
-NORへ導入する場合は、既存の [容量確認スクリプト](scripts/check-jupiter2-install-capacity.py)
+通常bundleを作る場合は、既存の [容量確認スクリプト](scripts/check-jupiter2-install-capacity.py)
 を実機にコピーし、同じ端末で実行します。このスクリプトはsysfsから
 `opensbi` 区画のデバイス名、NOR容量、消去単位を取得し、bundle作成で使う
 `capacity_bytes` をJSONに出力します。
@@ -339,7 +339,17 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 
 ### 3.8 Linux配布用の通常bundleを作る
 
-実機用ビルド手順の**第2章**で、対象実機のOpenSBI NOR区画容量を指定し、
+[第2.3節](#capture-nor)で対象実機から採取し、開発PCへコピーした
+`jupiter2-nor-capacity.json` の `capacity_bytes` を `CAPACITY` に設定します。
+
+```bash
+CAPTURE_ID='対象実機から採取したディレクトリの名前'
+CAPACITY=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["capacity_bytes"])' \
+  < "hardware/jupiter2/captures/$CAPTURE_ID/jupiter2-nor-capacity.json") &&
+printf 'OpenSBI NOR区画容量: %s bytes\n' "$CAPACITY"
+```
+
+同じ端末で実機用ビルド手順の**第2章**のbundle作成コマンドを実行し、
 通常bundle `$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256` を作ります。
 標準の同梱構成ではこのbundleからLinux Image、同じビルドのモジュール、Keystoneドライバーと
 アプリを実機に配置します。USB RAM転送には3.7節で生成した同梱FITを使います。
