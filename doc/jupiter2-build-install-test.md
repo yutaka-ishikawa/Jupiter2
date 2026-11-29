@@ -19,7 +19,8 @@ RAM起動用は次の3構成から選びます。
 | OP-TEEのみ | K3標準設定、Keystone SMなし | `tee.bin` | `ram-boot-vendor.itb` |
 | KeystoneとOP-TEEを同梱 | Keystone SM入り | `tee.bin` | `ram-boot-keystone.itb` |
 
-OP-TEE入りの2構成では、ビルダーでCoreとOpenSBI用DTBをFITに格納します。
+OP-TEE入りの2構成では、ビルダーでCoreとOpenSBI用DTBをFITに格納し、
+Linux側はIMAとfTPMを含む構成で起動します。
 Pico-ITX向けの同梱構成では実機用FITとLinux用DTBの生成をホストで確認しました。
 実機でのUSB RAM起動と周辺機器の動作確認が残っています。
 NOR導入用bundleはこの手順ではKeystoneのみを対象とします。
@@ -83,7 +84,8 @@ grep -E '^CONFIG_(INTEGRITY|IMA|IMA_DEFAULT_TEMPLATE|IMA_DEFAULT_HASH|IMA_MEASUR
 
 `CONFIG_INTEGRITY=y`、`CONFIG_IMA=y`、`CONFIG_IMA_DEFAULT_TEMPLATE="ima-ng"`、
 `CONFIG_IMA_DEFAULT_HASH="sha256"`、`CONFIG_IMA_MEASURE_PCR_IDX=10` を確認します。
-OP-TEE構成でfTPMを使う場合は、続けて実機用のfTPM TAと `tee-supplicant` を作ります。
+OP-TEE入りの実機構成では、[1.2節の共通準備](#12-op-tee入り構成の共通準備)で
+Linux IMAとfTPMの設定まで揃えます。
 
 <a id="hardware-ftpm-build"></a>
 ### 実機用fTPM TAとtee-supplicantのビルド
@@ -321,13 +323,38 @@ test -s "$TEE_BIN"
 "${CROSS_COMPILE}readelf" -h -l "$TEE_ELF"
 ```
 
-Linux側でOP-TEEを使うには、対応する `Image` とLinux DTBを用意します。
-DTBのOP-TEEノードをRISC-V SBI MPXYのメールボックスに対応付け、
-`CONFIG_TEE`、`CONFIG_OPTEE`、`CONFIG_RISCV_SBI_MPXY_MBOX` の設定を確認します。
-外部TAを使う場合は、同じCoreのRV64 dev kitでビルドした署名済みTAを
-ゲストのTA検索先（例 `/lib/optee_armtz/`）へ配置し、
-対応するRV64 `tee-supplicant` をゲストで起動します。
-[OP-TEE・fTPMの配置と検査項目](jupiter2-optee-ftpm-porting-plan.md)
+#### Linux IMAとfTPMを同じ構成に含める
+
+1.3節と1.4節のどちらを選ぶ場合も、OP-TEE Coreに加えてLinux IMAとfTPMを同じ起動構成に含めます。
+Coreのビルド後、以下の順に続けます。
+
+1. [標準のK3 Linux Imageとモジュールをビルド](#linux-kernel-build)します。
+   生成した `.build-k3/linux/.config` に以下の設定が揃っていることを確認します。
+
+   ```text
+   CONFIG_TEE=y
+   CONFIG_OPTEE=y
+   CONFIG_RISCV_SBI_MPXY_MBOX=y
+   CONFIG_TCG_TPM=y
+   CONFIG_TCG_FTPM_TEE=m
+   CONFIG_SECURITYFS=y
+   CONFIG_BINFMT_SCRIPT=y
+   CONFIG_INTEGRITY=y
+   CONFIG_IMA=y
+   CONFIG_IMA_DEFAULT_TEMPLATE="ima-ng"
+   CONFIG_IMA_DEFAULT_HASH="sha256"
+   CONFIG_IMA_MEASURE_PCR_IDX=10
+   ```
+
+2. FITに入れるCoreと同じビルドのRV64 dev kitで、[実機用の署名済みfTPM TAと
+   `tee-supplicant` をビルド](#hardware-ftpm-build)します。
+3. 1.3節または1.4節でOpenSBIを用意し、[1.5節](#optee-fit-build)で同梱FITと
+   `microsoft,ftpm` 入りのLinux用DTBを作ります。
+4. 実機で、同じLinuxビルドのImageとモジュールを配置し、[Bianbuの組み込み手順](jupiter2-ftpm-ima-bianbu.md)
+   に従って、TAと `tee-supplicant` を収めたinitramfsを作ります。起動引数に
+   `ima_ftpm=1 ima_hash=sha256` を追加して、IMA初期化前にfTPMを登録します。
+   実機ではIMA測定ログとSHA-256バンクのPCR 10を照合します。
+
 
 ### 1.3 OP-TEEのみ
 
@@ -419,6 +446,7 @@ fdtget -t s "$LINUX_OPTEE_DTB" /firmware/optee compatible
 fdtget -t x "$LINUX_OPTEE_DTB" /firmware/optee mboxes
 ```
 
+生成処理は、Linux用DTBに `microsoft,ftpm` ノードも組み込みます。
 生成したLinux用DTBはUFSへ別名で配置し、U-Bootの `booti` に渡します。
 別のメモリ構成を使う場合は、対象実機用に検証したDTBまたはオーバーレイを指定します。
 
@@ -453,15 +481,61 @@ Keystone入りの構成では、同じカーネルでビルドしたKeystoneド�
 
 [RAM起動ガイド](jupiter2-ram-boot-guide.md)に従い、同じビルドの `FSBL.bin` と
 選択したFITをUSBでRAMに転送し、UARTでLinuxまでの到達を確認します。
-OP-TEE入り構成は1.5節のDTBの条件を満たしたイメージを使います。
+OP-TEE入り構成は、1.5節のLinux用DTBと、早期fTPM登録用のinitramfsを使います。
+[initramfsの生成](jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する)
 手動起動時は実機の起動パーティション、Linux Image、initrd、DTB、rootfsのPARTUUIDを
 指定し、各ファイルのロードが成功してから `booti` を実行します。
+
+**OP-TEE入り構成の既定のLinux起動引数**には `ima_ftpm=1 ima_hash=sha256` を含めます。
+手動起動では、rootfs指定やコンソール設定とともに次のオプションを `bootargs` に入れます。
+
+```text
+setenv bootargs ${bootargs} ima_ftpm=1 ima_hash=sha256
+```
+
+起動コマンド生成ツールは、`--dtb` のファイル名が
+`k3-pico-itx-keystone-optee.dtb` の場合にこれらを既定で追加します。
+別名のOP-TEE用DTBでは `--ima-ftpm` を指定します。
+早期fTPM登録を外した復旧起動には `--no-ima-ftpm` を使います。
 
 - **Keystoneのみ**。ドライバを読み込み、`hello` と `hello-native` を実行します。
 - **OP-TEEのみ**。UARTでCore、LinuxでOP-TEEドライバの初期化を確認し、対応TAのセッションを開いてコマンドを呼び出します。
 - **同梱**。同一Linux起動中に、Keystone EnclaveとOP-TEE TAの両方の処理を確認します。
 
 [Keystoneアプリの実機試験](jupiter2-keystone-app-test.md) · [OP-TEEの検査項目](jupiter2-optee-ftpm-porting-plan.md)
+
+#### Linux IMAとfTPMの連携を確認する
+
+実機のBianbuにログインし、起動引数と、fTPMがIMA初期化前に登録されたことを確認します。
+PCRの読み出しには `tpm2-tools` を使います。fTPMが別の番号で登録された場合は各コマンドの番号を合わせます。
+
+```sh
+cat /proc/cmdline
+sudo dmesg | grep -Ei 'fTPM preparation|TPM-bypass|ftpm-tee'
+readlink -f /sys/class/tpm/tpm0/device/driver
+sudo head /sys/kernel/security/ima/ascii_runtime_measurements
+sudo tpm2_pcrread -T device:/dev/tpmrm0 sha256:10
+```
+
+`ima_ftpm=1 ima_hash=sha256`、`fTPM preparation completed before IMA initialization`、
+`ftpm-tee`、IMA測定ログの `boot_aggregate` を確認します。`TPM-bypass` が出た場合は
+起動時にfTPMを使えていません。
+
+次に、現在のIMAポリシーが測定するファイルを使って、測定前後のPCR 10を比較します。
+たとえば試験起動で `ima_policy=tcb` を追加した場合は、通常のrootfsに新しい実行ファイルを用意します。
+
+```sh
+probe_dir=$(mktemp -d "$HOME/ima-ftpm.XXXXXX") &&
+cp /bin/true "$probe_dir/probe" &&
+sudo tpm2_pcrread -T device:/dev/tpmrm0 sha256:10 &&
+"$probe_dir/probe" &&
+sudo grep -F -- "$probe_dir/probe" /sys/kernel/security/ima/ascii_runtime_measurements &&
+sudo tpm2_pcrread -T device:/dev/tpmrm0 sha256:10
+```
+
+試験ファイルの測定イベントがPCR 10に記録され、その前後でSHA-256バンクのPCR 10が
+更新されたら合格です。通常のBianbu起動での連携は、この手順で実機確認します。
+[Pico-ITXの試験用Imageでの結果](jupiter2-ftpm-ima-hardware-test.md#4-pico-itx実機の結果)
 
 <a id="ram-boot-bundle"></a>
 ### 1.7 BootROMからRAM上で起動するFSBLと統合FITをbundleにする

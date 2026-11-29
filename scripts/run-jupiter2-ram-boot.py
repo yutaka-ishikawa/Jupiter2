@@ -38,7 +38,7 @@ def checked_release(directory):
     return directory, files
 
 
-def linux_commands(kernel, initrd, dtb, root_partuuid, boot_partition):
+def linux_commands(kernel, initrd, dtb, root_partuuid, boot_partition, ima_ftpm=None):
     for path in (kernel, initrd, dtb):
         if (not re.fullmatch(r'/[A-Za-z0-9_./-]+', path)
                 or any(p in ('', '.', '..') for p in path[1:].split('/'))):
@@ -47,6 +47,9 @@ def linux_commands(kernel, initrd, dtb, root_partuuid, boot_partition):
     if not re.fullmatch(r'[1-9][0-9]*', boot_partition):
         raise ValueError('boot partition must be a positive partition number')
     dtpath = Path(dtb)
+    if ima_ftpm is None:
+        ima_ftpm = dtpath.name == 'k3-pico-itx-keystone-optee.dtb'
+    ima_args = ' ima_ftpm=1 ima_hash=sha256' if ima_ftpm else ''
     return f'''# 目的: 既存UFSからLinuxを一時起動する。UARTのU-Bootへ全文を貼り付ける。
 # 開発PCのBashで実行しない。env_k3.txtや保存済みenvは変更しない。
 # 各load成功時だけ次へ進む。Linux rootfsは通常のrwで起動する。
@@ -62,7 +65,7 @@ if load scsi 0:{boot_partition} ${{kernel_addr_r}} /${{knl_name}}; then
         setenv initrd_size ${{filesize}}
         if load scsi 0:{boot_partition} ${{fdt_addr_r}} /${{dtb_dir}}/${{fdtfile}}; then
             printenv kernel_addr_r ramdisk_addr initrd_size fdt_addr_r fdtfile
-            setenv bootargs console=ttyS0,115200 earlycon=sbi root=PARTUUID={root_partuuid} rootwait rw loglevel=8
+            setenv bootargs console=ttyS0,115200 earlycon=sbi root=PARTUUID={root_partuuid} rootwait rw loglevel=8{ima_args}
             booti ${{kernel_addr_r}} ${{ramdisk_addr}}:${{initrd_size}} ${{fdt_addr_r}}
         else
             echo RAMBOOT_DTB_LOAD_FAILED
@@ -91,6 +94,8 @@ def main():
     parser.add_argument('--dtb', help='bootfs path, e.g. /spacemit/6.18.3-generic/k3-pico-itx.dtb')
     parser.add_argument('--root-partuuid', help='actual rootfs GPT partition UUID, without PARTUUID=')
     parser.add_argument('--boot-partition', default='2')
+    parser.add_argument('--ima-ftpm', action=argparse.BooleanOptionalAction,
+                        help='enable early fTPM for IMA (default for the OP-TEE DTB)')
     parser.add_argument('--output', type=Path, help='write UART command text here (phase linux only)')
     args = parser.parse_args()
     try:
@@ -98,7 +103,7 @@ def main():
             if not all((args.kernel, args.initrd, args.dtb, args.root_partuuid)):
                 raise ValueError('phase linux requires --kernel/--initrd/--dtb/--root-partuuid')
             commands = linux_commands(args.kernel, args.initrd, args.dtb,
-                                      args.root_partuuid, args.boot_partition)
+                                      args.root_partuuid, args.boot_partition, args.ima_ftpm)
             if args.output:
                 args.output.parent.mkdir(parents=True, exist_ok=True)
                 args.output.write_text(commands)
