@@ -94,6 +94,11 @@ Keystone入りの構成（OP-TEE同梱を含む）では、第2章で作る通�
 ファイルを配置します。OP-TEEのみの構成では、対応するImage、モジュール、initrd、
 Linux用DTBを揃えます。
 
+Linuxのビルド後も、実機への配置に必要な成果物を以下の手順で用意します。
+OP-TEE入りの構成では、OP-TEE Core、fTPM TA、`tee-supplicant` をビルドします。
+また、選択した構成に応じてOpenSBIをビルドし、起動用のFSBLと統合FIT、
+OP-TEE入り構成用のLinux DTBを生成して、使用するbundleを作成します。
+
 <a id="hardware-ftpm-build"></a>
 ### 実機用fTPM TAとtee-supplicantのビルド
 
