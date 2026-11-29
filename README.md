@@ -3,6 +3,11 @@
 Jupiter2実機向けの標準構成は **Keystone＋OP-TEE＋fTPM＋Linux IMA** です。
 Keystone SMとOP-TEE Coreを統合FITに含め、BianbuのinitramfsでIMA初期化前にfTPMを登録します。
 
+この手順でいう **「早期fTPM登録」** は、毎回のLinux起動で **IMAの初期化より前に**
+fTPMを登録することです。initrdから `tee-supplicant` を起動し、LinuxのfTPMドライバーを
+読み込むと、OP-TEE CoreがfTPM TAをロードします。この処理を含むinitrdを
+標準構成の起動に継続して使います。
+
 ## 目次
 
 1. [目的と全体の作業順序](#overview)
