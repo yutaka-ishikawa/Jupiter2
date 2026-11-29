@@ -164,6 +164,18 @@ Bianbu 4.0.4にログインした。実機の操作者はKeystone、OP-TEE、fTP
 使用した `ram-boot-keystone.itb` のSHA-256は
 `0262b2248c12585c4ee31d68e0fae03c4a413d9ecd9529a23fbd45ebcb8286d5`。
 
-このBianbu試験のPCR 10の実測値は記録していない。
-試験用Imageとinitramfsで採取・照合したPCR 10の値は別の記録にある。
-[Pico-ITXの試験用Imageでの結果](jupiter2-ftpm-ima-hardware-test.md#4-pico-itx実機の結果)
+実機のLinuxで、IMAの測定ログとfTPMのSHA-256バンクのPCR 10を採取した。
+
+```text
+# cat /sys/kernel/security/ima/ascii_runtime_measurements
+10 6bdad7efa602f84ca31ffe3f11ff7c476e25dcdd ima-ng sha256:7b6436b0c98f62380866d9432c2af0ee08ce16a171bda6951aecd95ee1307d61 boot_aggregate
+# tpm2_pcrread -T device:/dev/tpmrm0 sha256:10
+  sha256:
+    10: 0xBF0D858E3904704B36740BC2DDCF4820B93A9323C1098338B7C38E338735257B
+```
+
+`boot_aggregate` の `ima-ng` テンプレートを再構成し、そのSHA-1が測定ログの値と
+一致することを確認した。初期値ゼロのPCR 10に同じテンプレートのSHA-256を
+extendした期待値は、fTPMから読み出した実測値と一致した。
+採取したBianbu測定ログはこの1イベント。追加ファイルの測定試験は
+[Pico-ITXの試験用Imageでの結果](jupiter2-ftpm-ima-hardware-test.md#4-pico-itx実機の結果)に記録した。
