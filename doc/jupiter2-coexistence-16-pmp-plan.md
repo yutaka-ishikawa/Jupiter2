@@ -476,6 +476,11 @@ Pico-ITXの基板資料と販売元の制御DTを照合し、書き込み用regu
   再計算値 `a70fe73f317011f0b14b721677660d0b85e5b71ce3a841a464aabfcf85c16753`
   と一致した。ゲストは正常に電源断した。QEMUはOpenSBIから直接Linuxを起動する経路を使ったため、
   参照U-Bootの警告消失とeFuseの電源経路は未検証。QEMUのOP-TEE予約の重複は別件。
+  この再試験ではDTBを更新し、既存のQEMU用OP-TEE Core
+  （`CFG_TEE_CORE_LOG_LEVEL=4`）、試験用fTPM TA・`tee-supplicant`、
+  IMA有効の試験用Linux Imageを再利用した。initramfsは既存の試験用ファイルから再生成した。
+  実機用のログレベル2のCore、最新の通常Bianbuビルド、および参照U-Bootを含む同梱FITは
+  このログの試験対象外。
   [QEMUのUARTログ全文](evidence/jupiter2-coexistence-16-pmp/2026-11-30-qemu-ksb-102-uart.log)
 - framebufferのLMB競合元は未特定。今回の生成器はframebuffer予約を維持する。
   framebufferとRCPU1の実機動作およびU-Bootでの警告の再確認は下記の手順で行う。
