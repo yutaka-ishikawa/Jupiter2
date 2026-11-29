@@ -1,8 +1,7 @@
-# Milk-V Jupiter2 / SpacemiT K3：Keystone開発・導入ガイド
+# Milk-V Jupiter2 / SpacemiT K3 実機ビルド・導入ガイド
 
-Milk-V Jupiter2でKeystoneを動かすためのQEMU、OpenSBI＋Security Monitor（SM）、
-Linux、SDK、Eyrie、sampleをまとめたソースツリーです。
-実機の情報を取得し、開発PCでビルド・試験した後、実機へ段階的に導入します。
+Jupiter2実機向けの標準構成は **Keystone＋OP-TEE＋fTPM＋Linux IMA** です。
+Keystone SMとOP-TEE Coreを統合FITに含め、BianbuのinitramfsでIMA初期化前にfTPMを登録します。
 
 ## 目次
 
@@ -20,11 +19,12 @@ Linux、SDK、Eyrie、sampleをまとめたソースツリーです。
 | フェーズ | 作業場所 | 完了時にそろうもの |
 | --- | --- | --- |
 | 1. 実機情報の取得 | 実機Linux・UART、保存先は開発PC | CPU/OS/DTB/起動設定/区画情報、元の起動環境のバックアップ |
-| 2. ビルドと試験 | 開発PC、QEMUのLinux guest | 対応するfirmware/kernel/driver/apps、試験記録、転送用イメージ |
-| 3. deployと確認 | 開発PC、UARTのU-Boot、実機Linux | 新Linuxの起動確認、新SMのRAM起動、sampleの動作確認 |
+| 2. ビルドと試験 | 開発PC、QEMUのLinux guest | 同梱FIT・Linux用DTB・通常bundle・fTPM TAとsupplicant |
+| 3. deployと確認 | 開発PC、UARTのU-Boot、実機Linux | 同梱FITでのBianbu起動、Keystone・fTPM・IMA PCR 10の確認 |
 
-実機への導入順は、**既存ファームウェアで新Linuxを一時起動 → 正常ならLinux起動設定を保存 → 新OpenSBI＋SMをRAM起動 → sample試験 → 必要ならNOR更新**です。
-各段階の成功を確認してから次へ進みます。
+実機への導入順は **採取・バックアップ → 開発PCでビルド → Linux側のファイルを配置しinitrdを生成
+→ 同梱FITをUSB RAM起動 → KeystoneとIMA＋fTPMを確認** です。
+この経路ではSPI NORの書き込みは不要です。
 
 同じ「install」でも、対象が異なります。
 
@@ -201,8 +201,8 @@ QEMUが生成したDTBやDTSは `.build-k3/dtb-compare/` に置きます。
 以下はUbuntu 24.04等のAPT系開発PCで実行します。
 
 ```bash
-git clone https://github.com/yutaka-ishikawa/public.git
-cd public
+git clone https://github.com/yutaka-ishikawa/Jupiter2.git
+cd Jupiter2
 sudo bash scripts/install-build-deps.sh
 
 # FIT作成・ESOS展開・実機へのRAM転送に使う追加ツール
@@ -212,7 +212,7 @@ sudo apt-get install -y u-boot-tools lzop fastboot
 コンパイルは通常ユーザーで実行します。既定のcross prefixは`riscv64-linux-gnu-`です。
 初回のQEMU・ゲストツール・rootfs等の準備には、外部ソースの取得が発生する場合があります。
 
-### 3.2 make buildが生成するものと出力先
+### 3.2 開発用の全体ビルドと出力先（任意）
 
 ```bash
 make build JOBS=20
@@ -254,14 +254,15 @@ SMの最適化・生成サイズは[サイズ調査](doc/jupiter2-firmware-size-
 
 ### 3.4 Linuxカーネル・モジュール・ドライバーのビルド
 
-個別にビルドする場合の入口です。
+標準の実機構成では、SM、OpenSBI、Linux、Keystoneドライバーをまとめてビルドします。
 
 ```bash
-make linux JOBS=20
+export CROSS_COMPILE=riscv64-linux-gnu-
 make keystone JOBS=20
 ```
 
-`make keystone`は依存するSM・Linux・SDK/Eyrieも処理し、対応driverとguest-overlayを作ります。
+`make keystone`は依存するSM・OpenSBI・Linux・SDK/Eyrieも処理し、対応driverとguest-overlayを作ります。
+標準のJupiter2 Linux設定でIMA（`ima-ng`、SHA-256、PCR 10）とfTPMドライバーを有効にします。
 Imageは`.build-k3/linux/arch/riscv/boot/Image`、driverは`.build-keystone/driver/keystone-driver.ko`です。
 実機へは同じkernel buildに対応するmodulesとdriverを配置します。
 
@@ -283,7 +284,7 @@ samples/tests/build/tests.ke
 `test-loop`等のEnclave用ELFはrunner経由で起動します。Linuxから直接実行するプログラムではありません。
 構成と実行方法は[samples](samples/README.md)、既存examplesとの関係は[統合説明](doc/keystone-examples-integration.md)を参照してください。
 
-### 3.6 QEMUでの動作確認
+### 3.6 QEMUでの動作確認（任意）
 
 ビルド完了後、起動中のQEMUを停止し、開発PCの実行用ディレクトリへ配置します。
 
@@ -301,27 +302,29 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 [verification](verifications/README.md)へ進んでください。
 現在の`samples/run-qemu.py`による通常試験と、混在PMP用の専用試験の範囲は区別します。
 
-### 3.7 RAM起動用イメージの作成
+### 3.7 OP-TEE Core、fTPM、同梱FITを用意する
 
-販売元OpenSBIによる基準確認と、開発したSM版の試験を分けます。
-`make firmware`の後に、FSBL/U-BootとESOSを含む統合FITを作ります。
+開発PCで実機用ビルド手順を次の順に実行します。
 
-| 入力・工程 | 手順 |
-| --- | --- |
-| 販売元OpenSBI、ESOS等の入手・抽出と確認 | [RAM起動の準備手順](doc/jupiter2-ram-boot-procedure.md) |
-| 固定ソースからFSBL/U-Bootと販売元版統合FITを生成 | [実機用ビルド手順書](doc/jupiter2-build-install-test.md#ram-boot-images) |
-| ビルドしたSMのBINを使ってKeystone版を生成 | [SM起動・アプリ試験第4章](doc/jupiter2-keystone-app-test.md) |
+1. **第1.2節**で評価用OP-TEE Coreをビルドします。
+2. そのCoreのRV64 dev kitで署名済みfTPM TAと静的リンク版 `tee-supplicant` をビルドし、
+   `jupiter2-ftpm.tar` を作ります。
+3. **第1.4節 → 第1.5節**で、Keystone＋OP-TEE同梱FIT、対応するFSBL、`microsoft,ftpm`
+   入りの `k3-pico-itx-keystone-optee.dtb` を生成します。同じビルドのFSBLとFITを対で使います。
+4. 別の開発PCからUSB転送する場合は、**第1.7節**で `ram-boot-bundle.tar.gz` にまとめます。
 
-使用するスクリプトは`scripts/build-jupiter2-reference-ram-boot.py`です。
-成功すると指定出力先の`release/images/`にFSBLと統合FITが生成されます。
-**新しく作ったFSBLと統合FITを対で使います。** `make build`やNOR用bundle作成だけでは、この対は生成されません。
+[OP-TEE Coreのビルド](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) ·
+[fTPM TAとsupplicantのビルド](doc/jupiter2-build-install-test.md#hardware-ftpm-build) ·
+[同梱FITとLinux用DTBの生成](doc/jupiter2-build-install-test.md#optee-fit-build) ·
+[USB RAM起動用bundle](doc/jupiter2-build-install-test.md#ram-boot-bundle)
 
-### 3.8 NOR容量確認と実機配布用bundleの作成
+### 3.8 Linux配布用の通常bundleを作る
 
-開発PCでのNOR用bundleの作成は実機用ビルド手順の第2章に従います。
-対象実機の`opensbi` NOR区画容量を使い、`$OUT/bundle.tar.gz`と
-`$OUT/bundle.tar.gz.sha256`を生成します。
-[NOR導入用bundleの作成](doc/jupiter2-build-install-test.md#nor-bundle)
+実機用ビルド手順の**第2章**で、対象実機のOpenSBI NOR区画容量を指定し、
+通常bundle `$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256` を作ります。
+標準の同梱構成ではこのbundleからLinux Image、同じビルドのモジュール、Keystoneドライバーと
+アプリを実機に配置します。USB RAM転送には3.7節で生成した同梱FITを使います。
+[通常bundleの作成](doc/jupiter2-build-install-test.md#nor-bundle)
 
 <a id="phase-deploy"></a>
 ## 4. フェーズ3：実機への配置と起動確認
@@ -331,7 +334,8 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 フェーズ1のバックアップを開発PCにも保存済みであることを確認します。
 Linux配布用の `bundle.tar.gz` と `bundle.tar.gz.sha256` を実機へ転送し、
 ハッシュ確認後に展開します。[bundleの転送と事前検査](doc/milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査)
-RAM転送用の`release/`はfastbootを実行するPCで使用します。
+`jupiter2-ftpm.tar` と同梱FITに対応するLinux用DTBも実機へ転送します。
+RAM転送用の `release/` はfastbootを実行する開発PCで使用します。
 各配布物のmanifest・SHA-256と、使用するソース版を記録します。
 
 ### 4.2 Linux・モジュール・sampleを配置する
@@ -347,39 +351,32 @@ Image、対応modules、Keystone driver、hello二種を追加配置します。
 上書き・バックアップの確認、配置先と失敗時の確認方法は導入手順第6章に記載しています。
 [Linuxとアプリの配置](doc/milkv-jupiter2-stack-install.md#6-新linuxとアプリを追加配置する)
 
-### 4.3 initrdを生成し、使用するDTBを準備する
+### 4.3 早期fTPM登録用のinitrdとLinux用DTBを配置する
 
-インストールしたkernelの実際のreleaseを調べ、そのrelease用のinitrdを生成します。
-今回のreleaseは`6.18.3`で、Imageファイル名の`-keystone`とは区別します。
-[initrd生成手順](doc/milkv-jupiter2-stack-install.md#新kernel用initrdを生成する)と
-[Keystone用Linux DTBの準備](doc/jupiter2-keystone-app-test.md)を参照してください。
-既存のImage/initrd/DTBを残して、別名の候補を配置します。
+インストールしたカーネルのリリースに合わせて、署名済みfTPM TA、`tee-supplicant`、
+早期登録ヘルパー、fTPMモジュールを収めた `initrd.img-<release>-ftpm-ima` を作ります。
+起動パーティションに同梱FITと対応する `k3-pico-itx-keystone-optee.dtb` を配置します。
+復旧用に従来のImage・initrd・DTBを保持します。
+[Bianbuのinitramfsへの組み込み](doc/jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する)
 
-### 4.4 既存ファームウェアで新しいLinuxを一時起動する
+### 4.4 同梱FITでBianbuをUSB RAM起動する
 
-**第1段階では`/boot/env_k3.txt`を編集せず、UARTのU-Bootで候補のkernel/initrd/DTBを指定します。**
-`knl_name`、`ramdisk_name`、`dtb_dir`、`fdtfile`を含む値を実際の配置先に合わせ、saveenvを使わず起動します。
-[導入手順第7章](doc/milkv-jupiter2-stack-install.md#7-試験用boot-entryを追加する)のU-Boot手順で、Linux・UFS・ネットワーク等を確認します。
-起動できなければ、元の起動設定で復帰し、次の段階へ進みません。
+開発PCからFDL/fastbootで同じビルドのFSBLとKeystone＋OP-TEE同梱FITを転送します。
+UARTのU-Bootで新しいLinux Image、早期登録用initrd、同梱FITに対応するLinux用DTBをロードし、
+既存のrootfs指定とコンソール設定に `ima_ftpm=1 ima_hash=sha256` を加えて起動します。
+標準名のOP-TEE用DTBを指定した起動コマンド生成ツールは、この引数を既定で付加します。
+[USB RAM起動ガイド](doc/jupiter2-ram-boot-guide.md#coexistence-linux-boot)
 
-### 4.5 正常起動後にLinuxの起動設定を保存する
+### 4.5 Linux IMAとfTPMの連携を確認する
 
-同じkernel/initrd/DTBの組合せで正常起動できた後に、今回のBianbu構成では`/boot/env_k3.txt`へ反映します。
-元ファイルをバックアップしたまま保持し、通常起動でも同じ新kernelが動くことを確認します。
-実際の起動経路と保存する変数は[導入手順](doc/milkv-jupiter2-stack-install.md)に従います。
+LinuxでOP-TEEドライバーの初期化と、IMA初期化前のfTPM登録成功を確認します。
+`/dev/tpmrm0` に対する `tpm2_getrandom` でfTPMの応答を確認し、IMA測定ログと
+SHA-256バンクのPCR 10を測定前後で照合します。
+[実機での起動と連携確認](doc/jupiter2-build-install-test.md#linux-imaとftpmの連携を確認する)
 
-### 4.6 新しいOpenSBI＋SMをRAM起動して確認する
+### 4.6 Keystone sampleを実行する
 
-第1段階が成功した後、開発PCからFDL/fastbootで新しいFSBL・統合FITをRAMへ転送します。
-UARTでOpenSBI/SM初期化を確認し、UFS上の確認済みLinuxを起動します。
-
-操作は[RAM起動ガイド](doc/jupiter2-ram-boot-guide.md)、SM版の選択と判定は
-[SM起動・アプリ試験](doc/jupiter2-keystone-app-test.md)を参照してください。
-この段階ではNORを書き換えません。
-
-### 4.7 Keystone sampleを実行する
-
-実機Linuxでkernel release、全16 CPUのonline、対応driverと`/dev/keystone_enclave`を確認し、
+実機Linuxでkernel release、オンラインCPU、対応driverと`/dev/keystone_enclave`を確認し、
 [アプリ試験第6章](doc/jupiter2-keystone-app-test.md)の直接コマンドでhello二種を一つずつ実行します。
 今回の配置先は次です。
 
@@ -392,16 +389,16 @@ UARTでOpenSBI/SM初期化を確認し、UFS上の確認済みLinuxを起動し�
 失敗した場合はUARTとdmesgを保存し、[不具合台帳](doc/keystone-bug-report.md)と照合します。
 UTM読み取りの終了139については[KSB-073の修正・試験結果](doc/jupiter2-utm-host-access-issue.md)を参照してください。
 
-### 4.8 RAM起動で確認後、必要に応じてNORへ書き込む
+### 4.7 KeystoneのみをNORへ導入する場合
 
-RAM起動とsample試験の成功後、永続的なfirmware更新が必要な場合に実施します。
+Keystoneのみの構成を採用し、RAM起動とsample試験の成功後に永続導入する場合の手順です。
 実機の容量・バックアップ・最終ITBのhashを再確認し、
 [導入手順第8章](doc/milkv-jupiter2-stack-install.md#8-ブートイメージの導入)の書き込み・読み戻し・再起動確認へ進みます。
 RAM起動用の統合FITを、そのままNORのOpenSBI区画へ書く手順ではありません。
 
-### 4.9 各段階のrollbackとFDLリカバリー
+### 4.8 各段階のrollbackとFDLリカバリー
 
-第1段階は元のkernel/initrd/DTB・起動設定へ戻します。
+試験起動が失敗した場合は、元のファームウェアとkernel/initrd/DTB・起動設定で起動します。
 NOR更新後に失敗した場合は、実機外にも保存した元OpenSBIのバックアップを使って復旧します。
 [導入手順第10章](doc/milkv-jupiter2-stack-install.md)と
 [RAM起動・FDL準備](doc/jupiter2-ram-boot-procedure.md)に、起動できない場合の復旧経路を記載しています。
@@ -412,6 +409,8 @@ NOR更新後に失敗した場合は、実機外にも保存した元OpenSBIの�
 | 変更したもの | 開発PCでの主なbuild | その後の作業 |
 | --- | --- | --- |
 | SM/OpenSBI | `make firmware JOBS=20` | RAM統合FITを再作成し、同じLinuxで再試験。QEMU用は`make install-opensbi` |
+| OP-TEE Core | [実機用Coreのビルド](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) | 対応するTAと同梱FITを用意して再試験 |
+| fTPM TA / supplicant | [実機用fTPMのビルド](doc/jupiter2-build-install-test.md#hardware-ftpm-build) | 早期登録用initrdを作り直し、PCR 10を確認 |
 | kernel/driver | `make keystone JOBS=20` | 対応Image/modules/driverを再配布し、initrd生成と一時起動を再確認 |
 | SDK/Eyrie | `make samples JOBS=20` | 二つのruntime profileとpackageを更新し、OCALL・正常終了まで再試験 |
 | sampleアプリのみ | `make -C samples` | 作成したpackageを更新。SDK/runtime準備済みの場合 |
@@ -425,6 +424,10 @@ buildとinstallには同じ`K3_BUILD_DIR`、`KEYSTONE_BUILD_DIR`、`PREFIX`を�
 <a id="status"></a>
 ## 6. 既知の制約・不具合・検証状況
 
+- Pico-ITX実機で、試験用ImageとinitramfsによるIMA＋fTPMのPCR 10更新を確認済みです。
+  通常のBianbu initrdへの組み込みでは、QEMUのルート切り替え後にPCR 10更新を確認済みで、実機起動は未検証です。
+  [実機の試験結果](doc/jupiter2-ftpm-ima-hardware-test.md) · [Bianbu導入手順](doc/jupiter2-ftpm-ima-bianbu.md)
+- 評価用の早期fTPM構成では、再起動するとfTPMのストレージ状態は失われます。
 - 実機では販売元版を含む参照RAM起動経路でU-Boot・UFS・Linux起動を確認しています。
 - KSB-073修正後は、実QEMUのLinux guestで提供hello二種を一律/混在PMP構成とCPU3/8で実行し、計8回の正常終了を確認しました。
   修正前の同じ位置のload access fault・終了139もQEMUで再現しています。
