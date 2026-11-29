@@ -51,7 +51,11 @@ fTPMを使う場合は、実機用Linuxをビルドした後、対象CoreのTA�
 <a id="4-容量確認とインストールイメージ作成"></a>
 ## 4. bundleの転送と事前検査
 
-開発PCで作成した`bundle.tar.gz`と`bundle.tar.gz.sha256`を実機へコピーする。
+開発PCで[実機用ビルド手順の第2章](jupiter2-build-install-test.md#nor-bundle)を実行し、
+Linux Image・モジュール・Keystoneアプリを含む通常bundleを作成する。
+生成先は開発PCの `$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256`。
+USB RAM起動用の `ram-boot-bundle.tar.gz` はFSBLと統合FITの転送に使う。
+通常bundleの2ファイルを実機へコピーする。
 以下は実機の`$HOME/tmp`へコピーした例。展開済みの`bundle/`がある場合は、
 別のディレクトリに転送し、`TRANSFER_DIR`をそのパスにする。
 

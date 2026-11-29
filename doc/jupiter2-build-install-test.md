@@ -477,6 +477,20 @@ FSBL・FIT・Linux用DTBの生成とハッシュ照合をホストで確認し�
 
 ### 1.6 実機への配置と起動確認
 
+**配置前に開発PCで用意するもの**
+
+- **Keystone入り（OP-TEE同梱を含む）**。ここでいったん[第2章](#nor-bundle)へ進み、
+  第1章で用意したLinuxとKeystoneドライバを含む通常bundle
+  （`$OUT/bundle.tar.gz` と `$OUT/bundle.tar.gz.sha256`）を作ります。
+  第2章の `OUT` は通常bundleの出力先です。第1章のRAM起動用の出力先を控えておきます。
+  [実機スタック導入手順の第4節](milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査)で
+  実機へ転送・展開し、第6節でImageとモジュールを配置してから、この節のUSB RAM起動へ進みます。
+- **USB RAM起動**。第1.1節または第1.5節で生成したFSBLと統合FITを使います。
+  別の開発PCから転送する場合は、先に[第1.7節](#ram-boot-bundle)で
+  `ram-boot-bundle.tar.gz` にまとめます。通常bundleをLinux側の配置にだけ使う場合は、
+  SPI NORへの書き込みは不要です。
+- **OP-TEEのみ**。同じビルドのImage、モジュール、対応するinitrdと、第1.5節のLinux用DTBを揃えます。
+
 Linuxを更新する場合は、使用中の起動設定と元のファイルを退避した上で、
 ビルドした `.build-k3/linux/arch/riscv/boot/Image`、対象のLinux DTB、同一ビルドの
 モジュールを実機の起動パーティションとrootfsへ配置します。
