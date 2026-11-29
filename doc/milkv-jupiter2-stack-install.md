@@ -251,8 +251,22 @@ sudo install --backup=numbered -m 0644 -- "$DTB_SRC" "$DTB_DIR/"
 既存のTAや `tee-supplicant` サービスの設定を保存し、実機のTA検索先と実行パスを確認する。
 [実機用fTPMのビルドとtarの転送](jupiter2-build-install-test.md#hardware-ftpm-build)
 
-実機Linuxでtarを `$HOME/jupiter2-optee/` の下に新しく作ったディレクトリへ展開し、
-両ファイルを確認してから配置する。以下は既定のTA検索先と配布した `tee-supplicant` を使う例。
+実機Linuxで、`$HOME/jupiter2-ftpm.tar` を **`$HOME/jupiter2-optee/ftpm`** に展開する。
+この展開先は[Bianbuの早期登録用initramfsの作成](jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する)でも使う。
+
+```bash
+(
+    set -eu
+    FTPM_UUID=bc50d971-d4c9-42c4-82cb-343fb7f37896
+    FTPM_STAGE="$HOME/jupiter2-optee/ftpm"
+    mkdir -p -- "$FTPM_STAGE"
+    tar -xf "$HOME/jupiter2-ftpm.tar" -C "$FTPM_STAGE" -- "$FTPM_UUID.ta" tee-supplicant
+    test -s "$FTPM_STAGE/$FTPM_UUID.ta"
+    test -s "$FTPM_STAGE/tee-supplicant"
+)
+```
+
+ログイン後にfTPMを起動して基本動作を確認する場合は、展開した両ファイルを次のように配置する。
 配置先ディレクトリは `mkdir -p` で用意する。一部のRust coreutilsでは `install -D` が
 親ディレクトリのシンボリックリンクを実ディレクトリへ置き換えるため、ファイルの配置と
 ディレクトリの作成を別のコマンドで行う。
@@ -262,17 +276,14 @@ sudo install --backup=numbered -m 0644 -- "$DTB_SRC" "$DTB_DIR/"
 (
     set -eu
     FTPM_UUID=bc50d971-d4c9-42c4-82cb-343fb7f37896
-    mkdir -p "$HOME/jupiter2-optee"
-    OPTEE_STAGE=$(mktemp -d "$HOME/jupiter2-optee/ftpm.XXXXXX")
-    tar -xf "$HOME/jupiter2-ftpm.tar" -C "$OPTEE_STAGE"
-    printf 'fTPMの展開先 %s\n' "$OPTEE_STAGE"
-    test -s "$OPTEE_STAGE/$FTPM_UUID.ta"
-    test -s "$OPTEE_STAGE/tee-supplicant"
+    FTPM_STAGE="$HOME/jupiter2-optee/ftpm"
+    test -s "$FTPM_STAGE/$FTPM_UUID.ta"
+    test -s "$FTPM_STAGE/tee-supplicant"
     sudo mkdir -p -- /lib/optee_armtz /usr/local/sbin
     sudo install --backup=numbered -m 0644 -- \
-      "$OPTEE_STAGE/$FTPM_UUID.ta" "/lib/optee_armtz/$FTPM_UUID.ta"
+      "$FTPM_STAGE/$FTPM_UUID.ta" "/lib/optee_armtz/$FTPM_UUID.ta"
     sudo install --backup=numbered -m 0755 -- \
-      "$OPTEE_STAGE/tee-supplicant" /usr/local/sbin/jupiter2-tee-supplicant
+      "$FTPM_STAGE/tee-supplicant" /usr/local/sbin/jupiter2-tee-supplicant
 )
 ```
 
