@@ -36,18 +36,21 @@ PCログはlogs/へ保存する。UARTで両RCPUの応答、OpenSBI、U-Bootの=
 ## 3. Linux起動コマンドを作る（開発PC）
 
 まずUARTでscsi scan、scsi info、part list scsi 0、ls scsi 0:2 /を確認する。
-以下のファイル名・PARTUUIDは今回の実機の例。実際の一覧と一致する値を指定する。
+以下はKeystone・OP-TEE同梱FITでLinux IMAとfTPMを使う例。実際のファイル名とPARTUUIDを指定する。
+早期fTPM登録対応のImage、fTPM用initrd、対応するLinux用DTBを先に配置する。
 
 ```bash
 python3 tools/ram-boot.py --phase linux \
   --kernel /Image-6.18.3-keystone \
-  --initrd /initrd.img-6.18.3 \
-  --dtb /spacemit/6.18.3-generic/k3-pico-itx.dtb \
+  --initrd /initrd.img-6.18.3-ftpm-ima \
+  --dtb /spacemit/6.18.3-generic/k3-pico-itx-keystone-optee.dtb \
   --root-partuuid 73708e51-d3a9-4b6f-ab55-894cd1d8b4a0 \
   --boot-partition 2 --output tools/boot-linux.cmd
 cat tools/boot-linux.cmd
 ```
 
+標準のOP-TEE用DTB名では、生成する `bootargs` に `ima_ftpm=1 ima_hash=sha256` が既定で入る。
+KeystoneのみのFITでは通常のinitrdと `k3-pico-itx-keystone.dtb` を指定する。
 このPC操作はコマンドファイルを作るだけで、Linuxを起動しない。
 内容を確認し、tools/boot-linux.cmdの全文をUARTのU-Bootへ貼り付ける。
 PCのBashで実行するファイルではない。fdtfileは明示設定し、initrd_sizeはDTBのload前に保存する。

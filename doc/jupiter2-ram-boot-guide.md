@@ -161,22 +161,25 @@ Image・initrd・DTBがそろっていれば第5節へ進む。足りない場�
 
 以下は**UART端末のU-Bootプロンプト（=>）**へ直接入力する、今回の実機の例。
 PCでコマンド生成スクリプトを実行する必要はない。
-ここではSM向けに準備・別名配置したk3-pico-itx-keystone.dtbを使用する。
-準備方法は[Keystoneアプリ試験手順の第2〜3節](jupiter2-keystone-app-test.md#2-別名の試験用linux-dtbを作る開発pc)を参照する。
-この修正DTBで販売元OpenSBIのLinux起動を確認し、SM版でも同じDTBを使用する。
-
-KeystoneのみのFITでは、次のようにDTB名を指定する。
-
-```text
-setenv fdtfile k3-pico-itx-keystone.dtb
-```
-
-KeystoneとOP-TEEを同梱したFITでは、同じFITビルドから生成したLinux用DTBをUFSに配置し、
-次のように指定する。コマンド生成例を使う場合は `--dtb` に同梱用DTBのパスを指定する。
+Keystone・OP-TEE同梱FITでは、IMA＋fTPMを既定の起動手順とする。
+早期fTPM登録対応のImageと、fTPM TA・`tee-supplicant` を組み込んだinitrdを配置する。
+同じFITに対応する `microsoft,ftpm` 入りのLinux用DTBを指定する。
+[早期登録用initrdの生成](jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する) ·
 [同梱用Linux DTBの生成](jupiter2-build-install-test.md#optee-fit-build)
 
 ```text
 setenv fdtfile k3-pico-itx-keystone-optee.dtb
+setenv ramdisk_name initrd.img-6.18.3-ftpm-ima
+setenv ima_args ima_ftpm=1 ima_hash=sha256
+```
+
+KeystoneのみのFITでは、通常のinitrdとKeystone用のDTBを使う。
+[Keystone用Linux DTBの準備](jupiter2-keystone-app-test.md#2-別名の試験用linux-dtbを作る開発pc)
+
+```text
+setenv fdtfile k3-pico-itx-keystone.dtb
+setenv ramdisk_name initrd.img-6.18.3
+setenv ima_args
 ```
 
 bootfsはscsi 0:2、rootfsのPARTUUIDは73708e51-d3a9-4b6f-ab55-894cd1d8b4a0。
@@ -192,7 +195,6 @@ setenv ramdisk_addr 0x130000000
 setenv fdt_addr_r 0x138000000
 
 setenv knl_name Image-6.18.3-keystone
-setenv ramdisk_name initrd.img-6.18.3
 setenv dtb_dir spacemit/6.18.3-generic
 
 load scsi 0:2 ${kernel_addr_r} /${knl_name}
@@ -205,15 +207,18 @@ load scsi 0:2 ${fdt_addr_r} /${dtb_dir}/${fdtfile}
 printenv kernel_addr_r ramdisk_addr initrd_size fdt_addr_r
 printenv knl_name ramdisk_name dtb_dir fdtfile
 
-setenv bootargs console=ttyS0,115200 earlycon=sbi root=PARTUUID=73708e51-d3a9-4b6f-ab55-894cd1d8b4a0 rootwait rw loglevel=8
+setenv bootargs console=ttyS0,115200 earlycon=sbi root=PARTUUID=73708e51-d3a9-4b6f-ab55-894cd1d8b4a0 rootwait rw loglevel=8 ${ima_args}
 ```
 
 Keystone・OP-TEE同梱FITの場合は、DTBのloadが成功した後に次を実行する。
-`compatible = "linaro,optee-tz"` と `mboxes` を確認する。
+`/firmware/optee` の `compatible = "linaro,optee-tz"` と `mboxes`、
+`/tpm` の `compatible = "microsoft,ftpm"` を確認する。
 
 ```text
 fdt addr ${fdt_addr_r}
 fdt print /firmware/optee
+fdt print /tpm
+printenv bootargs
 ```
 
 読み込んだファイルを確認してからLinuxを起動する。
@@ -280,13 +285,15 @@ python3 tools/ram-boot.py --phase fit --serial HW4MPK3321280144 --sudo
 ```bash
 python3 tools/ram-boot.py --phase linux \
   --kernel /Image-6.18.3-keystone \
-  --initrd /initrd.img-6.18.3 \
-  --dtb /spacemit/6.18.3-generic/k3-pico-itx-keystone.dtb \
+  --initrd /initrd.img-6.18.3-ftpm-ima \
+  --dtb /spacemit/6.18.3-generic/k3-pico-itx-keystone-optee.dtb \
   --root-partuuid 73708e51-d3a9-4b6f-ab55-894cd1d8b4a0 \
   --boot-partition 2 --output tools/boot-linux.cmd
 cat tools/boot-linux.cmd
 ```
 
+標準のOP-TEE用DTB名を指定すると、生成した `bootargs` に `ima_ftpm=1 ima_hash=sha256` が入る。
+Keystoneのみの構成では、上の例のinitrdとDTBを第5節のKeystone用の組み合わせに変更する。
 生成した全文を確認し、UARTのU-Bootへ貼り付ける。PCのBashで実行しない。
 
 ### 既存releaseをそのまま使う場合
