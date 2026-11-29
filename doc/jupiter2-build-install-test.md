@@ -33,7 +33,7 @@ Ubuntu系の開発PCで `Jupiter2` をチェックアウトし、リポジトリ
 sudo bash scripts/install-build-deps.sh
 sudo apt-get install python3-dev python3-setuptools swig libgnutls28-dev \
   libncurses-dev u-boot-tools lzop openssl fastboot
-export CROSS_COMPILE=riscv64-unknown-linux-gnu-
+export CROSS_COMPILE=riscv64-linux-gnu-
 "${CROSS_COMPILE}gcc" --version
 ```
 
@@ -238,7 +238,7 @@ FASTBOOT_LOG="$CAPTURE_DIR/spl-fastboot.log" \
 
 | 変数 | 既定値と用途 |
 | --- | --- |
-| `CROSS_COMPILE` | `riscv64-unknown-linux-gnu-`。K3ツールチェーンの接頭辞 |
+| `CROSS_COMPILE` | `riscv64-linux-gnu-`。K3ツールチェーンの接頭辞 |
 | `JOBS` | `nproc`。ビルドの並列数 |
 | `K3_BUILD_DIR` | `.build-k3`。OpenSBIのビルド出力先 |
 | `ESOS_ITB` | `hardware/jupiter2/vendor/esos.itb`。対象実機に対応するESOS FIT |
@@ -260,7 +260,7 @@ sudo apt-get install git build-essential python3 python3-dev python3-setuptools 
 K3用RISC-V GCCを別途導入してPATHへ追加する。以下のprefixは今回の例で、導入した実名に合わせる。
 
 ```bash
-export CROSS_COMPILE=riscv64-unknown-linux-gnu-
+export CROSS_COMPILE=riscv64-linux-gnu-
 "${CROSS_COMPILE}gcc" --version
 
 # 今回のSPLで実測したUSB転送上限。NORのopensbi区画容量ではない。
