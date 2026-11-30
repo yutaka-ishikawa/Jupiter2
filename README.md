@@ -261,8 +261,9 @@ make build JOBS=20
 QEMU、OpenSBI＋SM、Linuxとmodules、SDK/Eyrie、Keystone driver、sample群、
 乱数・暗号の各profile、verificationプログラムと検証用modulesをビルドします。
 
-**`make build` が正常に完了していれば、3.2〜3.4節のビルドは完了済みです。**
-3.2節の `make build` の再実行、3.3節の `make firmware`、3.4節の `make keystone` は省略できます。
+**`make build` が正常に完了していれば、3.2〜3.5節のビルドは完了済みです。**
+3.2節の `make build` の再実行と、3.3節の `make firmware`、3.4節の `make keystone`、
+3.5節の `make samples` の個別実行は省略できます。
 QEMUで試験する場合は3.6節へ、実機用のOP-TEE・fTPM・同梱FITと配布bundleを作る場合は3.7〜3.8節へ進みます。
 **このコマンドではQEMU試験、実機への配置、RAM用統合FITの作成、NOR書き込みは行いません。**
 
