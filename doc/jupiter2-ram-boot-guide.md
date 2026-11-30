@@ -193,8 +193,15 @@ setenv ima_args
 
 ### 5.3 共通のLinux起動手順
 
-bootfsはscsi 0:2、rootfsのPARTUUIDは73708e51-d3a9-4b6f-ab55-894cd1d8b4a0。
-他の実機ではpart listとファイル一覧から得た値へ変更する。
+この実機の例では `scsi 0:2` がbootfs、`scsi 0:3` がrootfsです。
+`root=PARTUUID=` に指定する値は、rootfsパーティションのPARTUUIDです。
+稼働中のJupiter2のLinuxで `findmnt -no SOURCE /` を実行してルートのデバイスを特定し、
+`lsblk -o PATH,PARTUUID,MOUNTPOINTS` でそのデバイスの `PARTUUID` を控えます。
+READMEの事前採取を済ませていれば、`root-mount.txt` でもルートのデバイスを確認できます。
+UARTのU-Bootでも、`scsi scan` 後に `part list scsi 0` で区画を確認し、
+rootfsが `0:3` の場合は `part uuid scsi 0:3` でPARTUUIDを表示できます。
+以下の起動例にある `73708e51-d3a9-4b6f-ab55-894cd1d8b4a0` はこの実機の値です。
+使用する実機の区画番号やPARTUUIDが異なる場合は、以下の `load` のbootfs指定と `root=PARTUUID=` をそれぞれ合わせます。
 **各loadの成功を確認してから次へ進み、失敗した場合はbootiを実行しない。**
 
 ```text
@@ -232,7 +239,13 @@ fdt print /tpm
 printenv bootargs
 ```
 
-読み込んだファイルを確認してからLinuxを起動する。
+Keystoneのみの構成でも `printenv bootargs` を実行する。Linuxを起動する前に、次を確認する。
+
+- Image、initrd、DTBの各 `load` が成功し、`printenv` のファイル名が選択した構成と一致する。`initrd_size` はinitrdの読み込み直後の `filesize` である。
+- `bootargs` の `root=PARTUUID=...` が、上で確認したrootfsパーティションの値と一致する。
+- 標準構成（Keystone＋OP-TEE＋fTPM＋IMA）では、`bootargs` に `ima_ftpm=1` と `ima_hash=sha256` の両方がある。DTBの `/firmware/optee` と `/tpm` も上記の内容を確認する。
+
+確認が取れたら `booti` でLinuxを起動する。
 
 ```text
 booti ${kernel_addr_r} ${ramdisk_addr}:${initrd_size} ${fdt_addr_r}
