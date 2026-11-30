@@ -518,25 +518,16 @@ hello二種は `/opt/keystone/<release>/` に配置されます。
 Jupiter2のUARTと **USB DRD Type-Cポート** をUSB転送用PCに接続します。DRDはDual-Role Dataの略です。
 この手順ではType-CポートをUSBデバイス側として使い、データケーブル経由でBootROMのFDLとSPLのfastbootに接続します。
 
-ビルド用PCとUSB転送用PCが異なる場合は、**ビルド用PC**で次を実行します。
-`USB_HOST` はUSB転送用PCへのSSH接続先、`OUT_RAM_BUNDLE` は3.7節の手順3で作ったbundleの出力先です。
+ビルド用PCとUSB転送用PCが異なる場合は、3.7節の手順3で作った次の2ファイルを、
+ビルド用PCからUSB転送用PCの同じ空ディレクトリにコピーします。
+
+- `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz`
+- `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256`
+
+**USB転送用PC**で、次の例の `$HOME/jupiter2-ram-boot` を実際のコピー先に置き換え、照合・展開します。
 
 ```bash
-(
-    set -eu
-    USB_HOST=user@usb-host
-    : "${OUT_RAM_BUNDLE:?3.7節で作ったRAM起動用bundleの出力先を設定してください}"
-    USB_DIR=$(ssh "$USB_HOST" 'cd "$HOME" && mktemp -d jupiter2-ram-boot.XXXXXX')
-    scp "$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz" \
-        "$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256" "$USB_HOST:$USB_DIR/"
-    printf 'USB転送用PCのコピー先 %s:~/%s/\n' "$USB_HOST" "$USB_DIR"
-)
-```
-
-**USB転送用PC**で、表示されたディレクトリに移動します。次の例の `XXXXXX` は表示された値に置き換えます。
-
-```bash
-cd "$HOME/jupiter2-ram-boot.XXXXXX" &&
+cd "$HOME/jupiter2-ram-boot" &&
 sha256sum -c ram-boot-bundle.tar.gz.sha256 &&
 tar -xzf ram-boot-bundle.tar.gz &&
 REL="$PWD/release"
