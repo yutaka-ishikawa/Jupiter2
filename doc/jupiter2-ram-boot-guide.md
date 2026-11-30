@@ -199,7 +199,15 @@ setenv ima_args
 | 設定 | 取得方法と保存先 |
 | --- | --- |
 | `load scsi 0:2 ...` の `scsi 0:2` | U-Bootで指定するbootfsです。`0:2` はSCSIデバイス0の第2パーティションを表します。この例は第4節で `scsi scan`、`part list scsi 0`、`ls scsi 0:2 /` を実行し、Imageとinitrdがある区画を確認した結果です。確認結果はUSB転送用PCで保存するUARTログに残します。実機Linuxで採取した `boot-mount.txt` には `/boot` のマウント元が記録されます。 |
-| `root=PARTUUID=...` | Linuxが `/` としてマウントするrootfsパーティションを指定します。実機Linuxで `findmnt -no SOURCE /` から得たデバイスを `lsblk -o PATH,PARTUUID,PARTLABEL,MOUNTPOINTS` で照合します。採取結果は `root-mount.txt` と `partitions.txt` に保存されます。既存の起動引数に `root=PARTUUID=...` があれば `cmdline.txt` でも確認できます。この例のrootfsは `scsi 0:3` なので、U-Bootでは `scsi scan` 後に `part uuid scsi 0:3` でも確認できます。 |
+| `root=PARTUUID=...` | Linuxが `/` としてマウントするrootfsパーティションを指定します。実機Linuxで `findmnt -no SOURCE /` から得たデバイス（例 `/dev/sda3`）に対応する行を `lsblk` の出力から探します。採取結果は `root-mount.txt` と `partitions.txt` に保存されます。既存の起動引数に `root=PARTUUID=...` があれば `cmdline.txt` でも確認できます。この例のrootfsは `scsi 0:3` なので、U-Bootでは `scsi scan` 後に `part uuid scsi 0:3` でも確認できます。 |
+
+例えば、`findmnt -no SOURCE /` が `/dev/sda3` を返した場合は、
+`lsblk -o PATH,PARTUUID,PARTLABEL,MOUNTPOINTS` の出力で同じ `PATH` の行を探し、`PARTUUID` 列の値を使います。
+
+```text
+PATH           PARTUUID                             PARTLABEL MOUNTPOINTS
+/dev/sda3      73708e51-d3a9-4b6f-ab55-894cd1d8b4a0 rootfs    /
+```
 
 Linux側の採取ファイルは、READMEの2.2節で実機の `$HOME/jupiter2-linux-capture-<採取ID>/` に保存し、
 2.4節で開発PCの `hardware/jupiter2/captures/<採取ID>/` にコピーします。
