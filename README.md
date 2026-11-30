@@ -380,6 +380,9 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 3. [USB RAM起動用bundleの作成（第1.7節）](doc/jupiter2-build-install-test.md#ram-boot-bundle)
 
    別の開発PCからUSB転送する場合は、第1.5節で作ったFSBLとFITを `ram-boot-bundle.tar.gz` にまとめます。
+   ここではリンク先の最初のbundle作成用スクリプトだけを実行してください。
+   第4.1節の転送作業で、このtarとSHA-256ファイルをUSB転送用の開発PCにコピーします。
+   実機には、第4.4節で展開済みのFSBLとFITをUSBで転送します。
 
 ### 3.8 Linux配布用の通常bundleを作る
 
