@@ -629,10 +629,12 @@ Keystone入りのLinux側のファイルは、第2章の通常bundleから配置
 <a id="nor-bundle"></a>
 ## 2. NOR導入用のbundle
 
-対象のJupiter2上で、[READMEの第2.3節](../README.md#capture-nor)に従って
-`jupiter2-nor-capacity.json` を採取します。`capacity_bytes` は対象実機の
-SPI NOR上の `opensbi` 区画の容量（バイト）です。開発PCへコピーし、
-リポジトリのルートで、実際の採取IDを指定して読み込みます。
+`CAPACITY` は対象実機のSPI NOR上の `opensbi` 区画の容量（バイト）です。
+開発PCのリポジトリルートで、以下のどちらか一方を実行します。
+
+**採取したJSONから設定する場合**
+
+[READMEの第2.3節](../README.md#capture-nor)に従って対象実機から `jupiter2-nor-capacity.json` を採取し、開発PCへコピーします。実際の採取ディレクトリ名を `CAPTURE_ID` に指定します。
 
 ```bash
 CAPTURE_ID='対象実機から採取したディレクトリの名前'
@@ -641,9 +643,16 @@ CAPACITY=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["capacity_by
 printf 'OpenSBI NOR区画容量: %s bytes\n' "$CAPACITY"
 ```
 
-ここで表示された値を、同じ端末で下の `--capacity-bytes` に渡します。
-JSONをまだ採取していない場合は第2.3節に戻ります。
-393216バイト（384 KiB）は既存の採取記録で観測した例です。
+**今回の実測値を直接指定する場合**
+
+対象実機の `mtd5` の `opensbi` 区画が、今回の実測と同じ `0x60000`（393216バイト、384 KiB）であることを確認済みなら、次のように設定できます。
+
+```bash
+CAPACITY=393216
+printf 'OpenSBI NOR区画容量: %s bytes\n' "$CAPACITY"
+```
+
+設定後、同じ端末で下のbundle作成コマンドを実行します。
 SPL Fastbootの `max-download-size` はUSB RAM転送の上限です。
 
 共通のビルド手順でLinuxとKeystoneドライバを用意し、容量を指定してbundleを作ります。

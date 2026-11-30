@@ -386,32 +386,7 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 
 ### 3.8 Linux配布用の通常bundleを作る
 
-[第2.3節](#capture-nor)で対象実機から採取し、開発PCへコピーした
-`jupiter2-nor-capacity.json` の `capacity_bytes` を `CAPACITY` に設定します。以下のどちらか一方を実行します。
-
-**採取したJSONから設定する場合**
-
-```bash
-CAPTURE_ID='対象実機から採取したディレクトリの名前'
-CAPACITY=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["capacity_bytes"])' \
-  < "hardware/jupiter2/captures/$CAPTURE_ID/jupiter2-nor-capacity.json") &&
-printf 'OpenSBI NOR区画容量: %s bytes\n' "$CAPACITY"
-```
-
-**今回の実測値を直接指定する場合**
-
-対象実機の `mtd5` の `opensbi` 区画が、今回の実測と同じ `0x60000`（393216バイト、384 KiB）であることを確認済みなら、次のように設定できます。
-
-```bash
-CAPACITY=393216
-printf 'OpenSBI NOR区画容量: %s bytes\n' "$CAPACITY"
-```
-
-同じ端末で実機用ビルド手順の**第2章**のbundle作成コマンドを実行し、
-通常bundle `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` を作ります。
-標準の同梱構成ではこのbundleからLinux Image、同じビルドのモジュール、Keystoneドライバーと
-アプリを実機に配置します。USB RAM転送には3.7節で生成した同梱FITを使います。
-[通常bundleの作成](doc/jupiter2-build-install-test.md#nor-bundle)
+開発PCで[第2章「NOR導入用のbundle」](doc/jupiter2-build-install-test.md#nor-bundle)に従い、対象実機のNOR区画容量を設定して通常bundleを作ります。成果物は3.9節を参照してください。
 
 ### 3.9 実機用イメージのまとめ
 
