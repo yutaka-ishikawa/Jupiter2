@@ -34,8 +34,20 @@ scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:tmp/"
 ```
 
 コピー後、実機上で先に `$HOME/jupiter2-ftpm.tar` を `$HOME/jupiter2-optee/ftpm` に展開する。
-実機スタック導入手順の最初の展開ブロックを使い、以下の `FTPM_STAGE` から両ファイルを取り込む。
-[実機でのfTPM tarの展開](milkv-jupiter2-stack-install.md#op-teeのlinux側ファイルを追加配置する)
+
+```sh
+(
+    set -eu
+    FTPM_UUID=bc50d971-d4c9-42c4-82cb-343fb7f37896
+    FTPM_STAGE="$HOME/jupiter2-optee/ftpm"
+    mkdir -p -- "$FTPM_STAGE"
+    tar -xf "$HOME/jupiter2-ftpm.tar" -C "$FTPM_STAGE" -- "$FTPM_UUID.ta" tee-supplicant
+    test -s "$FTPM_STAGE/$FTPM_UUID.ta"
+    test -s "$FTPM_STAGE/tee-supplicant"
+)
+```
+
+展開が成功したら、続けて実機上で次のスクリプトを実行し、initramfsフックを配置する。
 
 ```sh
 (
