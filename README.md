@@ -515,7 +515,35 @@ hello二種は `/opt/keystone/<release>/` に配置されます。
 
 ### 4.4 同梱FITでBianbuをUSB RAM起動する
 
-第4.1節で開発PCに用意した同じビルドのFSBLとKeystone＋OP-TEE同梱FITを、FDL/fastbootで実機のRAMへ転送します。
+Jupiter2のUARTと **USB DRD Type-Cポート** をUSB転送用PCに接続します。DRDはDual-Role Dataの略です。
+この手順ではType-CポートをUSBデバイス側として使い、データケーブル経由でBootROMのFDLとSPLのfastbootに接続します。
+
+ビルド用PCとUSB転送用PCが異なる場合は、**ビルド用PC**で次を実行します。
+`USB_HOST` はUSB転送用PCへのSSH接続先、`OUT_RAM_BUNDLE` は3.7節の手順3で作ったbundleの出力先です。
+
+```bash
+(
+    set -eu
+    USB_HOST=user@usb-host
+    : "${OUT_RAM_BUNDLE:?3.7節で作ったRAM起動用bundleの出力先を設定してください}"
+    USB_DIR=$(ssh "$USB_HOST" 'cd "$HOME" && mktemp -d jupiter2-ram-boot.XXXXXX')
+    scp "$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz" \
+        "$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256" "$USB_HOST:$USB_DIR/"
+    printf 'USB転送用PCのコピー先 %s:~/%s/\n' "$USB_HOST" "$USB_DIR"
+)
+```
+
+**USB転送用PC**で、表示されたディレクトリに移動します。次の例の `XXXXXX` は表示された値に置き換えます。
+
+```bash
+cd "$HOME/jupiter2-ram-boot.XXXXXX" &&
+sha256sum -c ram-boot-bundle.tar.gz.sha256 &&
+tar -xzf ram-boot-bundle.tar.gz &&
+REL="$PWD/release"
+```
+
+ビルド用PCから直接USB転送する場合は、同じPCで `REL="$OUT_RAM_BOOT/release"` を設定します。
+`$REL/images/` にある同じビルドのFSBLとKeystone＋OP-TEE同梱FITを、FDL/fastbootで実機のRAMへ転送します。
 UARTのU-Bootで新しいLinux Image、早期登録用initrd、同梱FITに対応するLinux用DTBをロードし、
 既存のrootfs指定とコンソール設定に `ima_ftpm=1 ima_hash=sha256` を加えて起動します。
 標準名のOP-TEE用DTBを指定した起動コマンド生成ツールは、この引数を既定で付加します。
