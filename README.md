@@ -356,11 +356,6 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 
 開発PCで、構成に応じて実機用ビルド手順を選びます。
 
-| 構成 | ビルドする節の順序 |
-| --- | --- |
-| OP-TEEのみ | 1.2 → 1.3 → 1.5 |
-| Keystone＋OP-TEE（このREADMEの標準構成） | 1.2 → 1.4 → 1.5 |
-
 第1.6節は実機への配置・起動確認の手順です。3.7節のビルド段階では実行せず、
 標準構成では3.8節で通常bundleを作成してから、[READMEの第4章](#phase-deploy)で実機への配置と起動確認を行います。
 別の開発PCからUSB転送する場合は、配置前に第1.7節でRAM起動用bundleを作ります。
@@ -368,6 +363,10 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 1. [OP-TEE Coreのビルド（第1.2節）](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備)
 
    Jupiter2実機向けの評価用OP-TEE Core `tee.bin` と、fTPM TAのビルドに使うRV64 dev kitを作ります。
+
+   - **OP-TEEのみ**：1.2 → 1.3 → 1.5
+   - **Keystone＋OP-TEE（標準構成）**：1.2 → 1.4 → 1.5
+
 2. [fTPM TAとtee-supplicantのビルド](doc/jupiter2-build-install-test.md#hardware-ftpm-build)
 
    手順1のRV64 dev kitを使って署名済みfTPM TAをビルドします。静的リンク版 `tee-supplicant` も
