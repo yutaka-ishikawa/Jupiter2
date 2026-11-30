@@ -164,7 +164,11 @@ Image・initrd・DTBがそろっていれば第5節へ進む。足りない場�
 
 以下は**UART端末のU-Bootプロンプト（=>）**へ直接入力する、今回の実機の例。
 PCでコマンド生成スクリプトを実行する必要はない。
-Keystone・OP-TEE同梱FITでは、IMA＋fTPMを既定の起動手順とする。
+起動したFITの構成に合わせて、**5.1と5.2のどちらか一方だけ**を実行し、その後で5.3へ進む。
+READMEの4.4節から進んでいる場合は、標準構成の5.1を使う。
+
+### 5.1 Keystone＋OP-TEE＋fTPM＋IMA（標準構成）
+
 早期fTPM登録対応のImageと、fTPM TA・`tee-supplicant` を組み込んだinitrdを配置する。
 同じFITに対応する `microsoft,ftpm` 入りのLinux用DTBを指定する。
 [早期登録用initrdの生成](jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する) ·
@@ -176,7 +180,9 @@ setenv ramdisk_name initrd.img-6.18.3-ftpm-ima
 setenv ima_args ima_ftpm=1 ima_hash=sha256
 ```
 
-KeystoneのみのFITでは、通常のinitrdとKeystone用のDTBを使う。
+### 5.2 Keystoneのみ
+
+KeystoneのみのFITで起動した場合は、通常のinitrdとKeystone用のDTBを使う。
 [Keystone用Linux DTBの準備](jupiter2-keystone-app-test.md#2-別名の試験用linux-dtbを作る開発pc)
 
 ```text
@@ -184,6 +190,8 @@ setenv fdtfile k3-pico-itx-keystone.dtb
 setenv ramdisk_name initrd.img-6.18.3
 setenv ima_args
 ```
+
+### 5.3 共通のLinux起動手順
 
 bootfsはscsi 0:2、rootfsのPARTUUIDは73708e51-d3a9-4b6f-ab55-894cd1d8b4a0。
 他の実機ではpart listとファイル一覧から得た値へ変更する。
