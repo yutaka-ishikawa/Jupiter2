@@ -354,7 +354,16 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 
 ### 3.7 OP-TEE Core、fTPM、同梱FITを用意する
 
-開発PCで実機用ビルド手順を次の順に実行します。
+開発PCで、構成に応じて実機用ビルド手順を選びます。
+
+| 構成 | ビルドする節の順序 |
+| --- | --- |
+| OP-TEEのみ | 1.2 → 1.3 → 1.5 |
+| Keystone＋OP-TEE（このREADMEの標準構成） | 1.2 → 1.4 → 1.5 |
+
+第1.6節は実機への配置・起動確認の手順です。3.7節のビルド段階では実行せず、
+標準構成では3.8節で通常bundleを作成してから、[READMEの第4章](#phase-deploy)で実機への配置と起動確認を行います。
+別の開発PCからUSB転送する場合は、配置前に第1.7節でRAM起動用bundleを作ります。
 
 1. [OP-TEE Coreのビルド（第1.2節）](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備)
 
@@ -365,9 +374,10 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
    ビルドし、両方を `jupiter2-ftpm.tar` にまとめます。
 3. [同梱FITとLinux用DTBの生成（第1.5節）](doc/jupiter2-build-install-test.md#optee-fit-build)
 
-   先に[第1.4節](doc/jupiter2-build-install-test.md#14-keystoneとop-teeを同梱する)でKeystone SM入りOpenSBIを用意します。
-   第1.5節でKeystone＋OP-TEE同梱FIT `ram-boot-keystone.itb`、対応する `FSBL.bin`、
-   `microsoft,ftpm` 入りのLinux用DTB `k3-pico-itx-keystone-optee.dtb` を生成します。
+   OP-TEEのみの場合は先に[第1.3節](doc/jupiter2-build-install-test.md#13-op-teeのみ)、
+   Keystone＋OP-TEEの場合は先に[第1.4節](doc/jupiter2-build-install-test.md#14-keystoneとop-teeを同梱する)でOpenSBIを用意します。
+   第1.5節で、選んだ構成の同梱FIT、対応する `FSBL.bin`、`microsoft,ftpm` 入りのLinux用DTBを生成します。
+   標準構成のFITは `ram-boot-keystone.itb`、Linux用DTBは `k3-pico-itx-keystone-optee.dtb` です。
    同じビルドのFSBLとFITを対で使います。
 4. [USB RAM起動用bundleの作成（第1.7節）](doc/jupiter2-build-install-test.md#ram-boot-bundle)
 

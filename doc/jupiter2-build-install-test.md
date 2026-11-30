@@ -296,6 +296,10 @@ python3 scripts/build-jupiter2-reference-ram-boot.py \
 
 ### 1.2 OP-TEE入り構成の共通準備
 
+OP-TEEのみの場合は **1.2 → 1.3 → 1.5**、Keystone＋OP-TEEの場合は **1.2 → 1.4 → 1.5** の順にビルドします。
+第1.6節は実機への配置と起動確認の段階で実施します。READMEの3.7節から進めている場合は、
+ここでは第1.6節を省略し、標準構成では通常bundleを作成してから[READMEの第4章](../README.md#phase-deploy)へ進みます。
+
 固定コミットのSpacemiT版OP-TEEをK3向けにクロスビルドします。下の例は
 eFuse未書き込みのPico-ITX実機向けの評価用ビルドです。開発用HUKを許可し、
 RPMBを無効にします。開発用HUKは公開値に基づくため、製品の鍵保護には使用できません。
