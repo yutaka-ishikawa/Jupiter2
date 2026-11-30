@@ -416,25 +416,69 @@ fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを�
 <a id="phase-deploy"></a>
 ## 4. フェーズ3：実機への配置と起動確認
 
+標準構成では、3.9節の成果物を使って、**転送・展開 → Linuxの配置 → initrdの生成とDTBの配置 → USB RAM起動**の順に進めます。
+実機上で生成するのは、配置したLinuxに対応するfTPM・IMA用initrdです。
+
 ### 4.1 成果物を実機へ転送する
 
 フェーズ1のバックアップを開発PCにも保存済みであることを確認します。
-Linux配布用の `bundle.tar.gz` と `bundle.tar.gz.sha256` を実機へ転送し、
-ハッシュ確認後に展開します。[bundleの転送と事前検査](doc/milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査)
-`jupiter2-ftpm.tar` と同梱FITに対応するLinux用DTBも実機へ転送します。
-RAM転送用の `release/` はfastbootを実行する開発PCで使用します。
-各配布物のmanifest・SHA-256と、使用するソース版を記録します。
+開発PCでリポジトリのルートに移動し、`OUT_NOR_BUNDLE` と `OUT_RAM_BOOT` に3.9節の出力先を指定します。
+`JUPITER2_SSH` は実機へのSSH接続先に置き換えます。転送先の `$HOME` は実機側のログインユーザーのものです。
+
+| 転送するもの | Jupiter2実機上のコピー先 |
+| --- | --- |
+| `bundle.tar.gz`、`bundle.tar.gz.sha256` | `$HOME/tmp/` |
+| `k3-pico-itx-keystone-optee.dtb` | `$HOME/tmp/` |
+| `jupiter2-ftpm.tar` | `$HOME/` |
+| リポジトリの `scripts/jupiter2-ftpm-initramfs/` | `$HOME/tmp/jupiter2-ftpm-initramfs/` |
+
+```bash
+JUPITER2_SSH=user@jupiter2
+ssh "$JUPITER2_SSH" 'mkdir -p "$HOME/tmp"' &&
+scp "${OUT_NOR_BUNDLE:?通常bundleの出力先を設定してください}/bundle.tar.gz" \
+    "$OUT_NOR_BUNDLE/bundle.tar.gz.sha256" \
+    "${OUT_RAM_BOOT:?RAM起動用FITの出力先を設定してください}/release/images/k3-pico-itx-keystone-optee.dtb" \
+    "${JUPITER2_SSH}:tmp/" &&
+scp .build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar "${JUPITER2_SSH}:" &&
+scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:tmp/"
+```
+
+`FSBL.bin` と `ram-boot-keystone.itb` はUSB転送用の開発PCに置きます。ビルドしたPCから転送する場合は
+`$OUT_RAM_BOOT/release/` を使います。別のPCから転送する場合は、そのPCに `ram-boot-bundle.tar.gz` と
+対応するSHA-256ファイルをコピーし、検証して展開した `release/` を使います。
+[別の開発PCでの展開手順](doc/jupiter2-build-install-test.md#ram-boot-bundle)
 
 ### 4.2 Linux・モジュール・sampleを配置する
 
-実機上の、展開したLinux配布用`bundle/`内で実行します。
+Jupiter2実機のLinux上で、`$HOME/tmp` の通常bundleのSHA-256を照合して `$HOME/tmp/bundle/` に展開します。
 
 ```bash
-sudo bash tools/install-linux.sh
+(
+    cd "$HOME/tmp" || exit
+    sha256sum -c bundle.tar.gz.sha256 || exit
+    if [[ -e bundle || -L bundle ]]; then
+        printf '展開先が既に存在します %s/bundle\n' "$PWD" >&2
+        exit 1
+    fi
+    tar -xzf bundle.tar.gz
+)
 ```
 
-Image、対応modules、Keystone driver、hello二種を追加配置します。
-**この操作だけでは新Linuxを起動しません。initrd生成、起動設定変更、firmware書き込みも別工程です。**
+展開先が既にある場合の手順と、展開後の事前検査は導入手順を参照してください。
+[bundleの展開と事前検査](doc/milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査)
+
+実機の起動パーティションが `/boot` から参照できることを確認し、一括配置を実行します。
+
+```bash
+BUNDLE="$HOME/tmp/bundle"
+cat "$BUNDLE/kernelrelease.txt"
+findmnt -T /boot
+sudo bash "$BUNDLE/tools/install-linux.sh"
+```
+
+`<release>` は `kernelrelease.txt` の値です。Imageと設定は `/boot/Image-<release>-keystone` と
+`/boot/config-<release>-keystone`、モジュールとKeystoneドライバーは `/lib/modules/<release>/`、
+hello二種は `/opt/keystone/<release>/` に配置されます。
 上書き・バックアップの確認、配置先と失敗時の確認方法は導入手順第6章に記載しています。
 [Linuxとアプリの配置](doc/milkv-jupiter2-stack-install.md#6-新linuxとアプリを追加配置する)
 
@@ -442,21 +486,22 @@ Image、対応modules、Keystone driver、hello二種を追加配置します。
 
 4.2節の通常bundleの配置が済んだら、以下の順に進めます。
 
-1. fTPM TAと `tee-supplicant` を展開し、実機にinitramfsフックを配置します。
+1. `$HOME/jupiter2-ftpm.tar` を実機の `$HOME/jupiter2-optee/ftpm/` に展開します。
+   `$HOME/tmp/jupiter2-ftpm-initramfs/` のスクリプトを使い、TAと `tee-supplicant` をinitramfsに取り込むフックを配置します。
    [早期登録ファイルの配置](doc/jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する)
 2. bundleと配置済みImage・config・ドライバーを照合し、必要なら旧 `/boot/config-<release>` を
-   バックアップしてから `initrd.img-<release>-ftpm-ima` を作ります。
+   バックアップしてから `mkinitramfs` で `/boot/initrd.img-<release>-ftpm-ima` を生成し、TA・supplicant・フックの実行ファイル・fTPMモジュールが含まれることを確認します。
    **この構成では通常の「新kernel用initrdを生成する」工程は省きます。**
    [早期登録用initrdの生成と確認](doc/jupiter2-ftpm-ima-bianbu.md#build-ftpm-ima-initrd)
-3. 起動パーティションに、同梱FITに対応する
-   `k3-pico-itx-keystone-optee.dtb` を配置します。
+3. `$HOME/tmp/k3-pico-itx-keystone-optee.dtb` を、U-Bootが読む `/boot/` 以下のDTBディレクトリに配置します。
+   既存の `dtb_dir` が `spacemit/6.18.3-generic` なら、配置先は `/boot/spacemit/6.18.3-generic/` です。
    [実機用DTBの配置](doc/milkv-jupiter2-stack-install.md#linux用dtbを配置する)
 
 復旧用に従来のImage・initrd・DTBを保持します。
 
 ### 4.4 同梱FITでBianbuをUSB RAM起動する
 
-開発PCからFDL/fastbootで同じビルドのFSBLとKeystone＋OP-TEE同梱FITを転送します。
+第4.1節で開発PCに用意した同じビルドのFSBLとKeystone＋OP-TEE同梱FITを、FDL/fastbootで実機のRAMへ転送します。
 UARTのU-Bootで新しいLinux Image、早期登録用initrd、同梱FITに対応するLinux用DTBをロードし、
 既存のrootfs指定とコンソール設定に `ima_ftpm=1 ima_hash=sha256` を加えて起動します。
 標準名のOP-TEE用DTBを指定した起動コマンド生成ツールは、この引数を既定で付加します。
