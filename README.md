@@ -364,23 +364,21 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 
    Jupiter2実機向けの評価用OP-TEE Core `tee.bin` と、fTPM TAのビルドに使うRV64 dev kitを作ります。
 
-   - **OP-TEEのみ**：1.2 → 1.3 → 1.5
-   - **Keystone＋OP-TEE（標準構成）**：1.2 → 1.4 → 1.5
+   - **OP-TEEのみ**：[1.2](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) → [1.3](doc/jupiter2-build-install-test.md#13-op-teeのみ) → [1.5](doc/jupiter2-build-install-test.md#optee-fit-build)
+   - **Keystone＋OP-TEE（標準構成）**：[1.2](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) → [1.4](doc/jupiter2-build-install-test.md#14-keystoneとop-teeを同梱する) → [1.5](doc/jupiter2-build-install-test.md#optee-fit-build)
+
+   第1.5節では、選んだ構成の同梱FIT、対応する `FSBL.bin`、`microsoft,ftpm` 入りのLinux用DTBを生成します。
+   標準構成のFITは `ram-boot-keystone.itb`、Linux用DTBは `k3-pico-itx-keystone-optee.dtb` です。
+   同じビルドのFSBLとFITを対で使います。
 
 2. [fTPM TAとtee-supplicantのビルド](doc/jupiter2-build-install-test.md#hardware-ftpm-build)
 
-   手順1のRV64 dev kitを使って署名済みfTPM TAをビルドします。静的リンク版 `tee-supplicant` も
+   第1.2節で作ったRV64 dev kitを使って署名済みfTPM TAをビルドします。静的リンク版 `tee-supplicant` も
    ビルドし、両方を `jupiter2-ftpm.tar` にまとめます。
-3. [同梱FITとLinux用DTBの生成（第1.5節）](doc/jupiter2-build-install-test.md#optee-fit-build)
 
-   OP-TEEのみの場合は先に[第1.3節](doc/jupiter2-build-install-test.md#13-op-teeのみ)、
-   Keystone＋OP-TEEの場合は先に[第1.4節](doc/jupiter2-build-install-test.md#14-keystoneとop-teeを同梱する)でOpenSBIを用意します。
-   第1.5節で、選んだ構成の同梱FIT、対応する `FSBL.bin`、`microsoft,ftpm` 入りのLinux用DTBを生成します。
-   標準構成のFITは `ram-boot-keystone.itb`、Linux用DTBは `k3-pico-itx-keystone-optee.dtb` です。
-   同じビルドのFSBLとFITを対で使います。
-4. [USB RAM起動用bundleの作成（第1.7節）](doc/jupiter2-build-install-test.md#ram-boot-bundle)
+3. [USB RAM起動用bundleの作成（第1.7節）](doc/jupiter2-build-install-test.md#ram-boot-bundle)
 
-   別の開発PCからUSB転送する場合は、手順3のFSBLとFITを `ram-boot-bundle.tar.gz` にまとめます。
+   別の開発PCからUSB転送する場合は、第1.5節で作ったFSBLとFITを `ram-boot-bundle.tar.gz` にまとめます。
 
 ### 3.8 Linux配布用の通常bundleを作る
 
