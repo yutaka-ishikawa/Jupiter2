@@ -5,24 +5,23 @@
 同じビルドから生成した2ファイルを対で使います。
 過去に販売元OpenSBIの構成で、USBからの手動転送とUFS上のLinux起動を実機で確認しました。
 
-ビルドに使った開発PCのシェルをそのまま使います。`OUT` は
-[ビルド手順書のRAM起動イメージの実行例](jupiter2-build-install-test.md#ram-boot-images)
-で設定した出力先です。ここではその値を引き継ぎます。
-各変数の意味と設定方法は[RAM起動用の設定変数](jupiter2-build-install-test.md#ram-boot-variables)
-を参照してください。別の端末で続ける場合は、同じビルドの出力先を使います。
-販売元OpenSBIで試験する場合は `FIT=ram-boot-vendor.itb` を指定します。
+<a id="ram-boot-start"></a>
+## 起動手順の開始位置
+
+[READMEの第4.4節](../README.md#44-同梱fitでbianbuをusb-ram起動する)から来た場合は、
+UARTとUSB DRD Type-Cを接続したPCで、設定済みの `REL` を引き継ぎます。
+別PC構成では照合・展開済みの `release/`、ビルド用PCから直接転送する場合は `$OUT_RAM_BOOT/release/` です。
+別のシェルで続ける場合は、`REL` に該当する `release/` の絶対パスを設定します。
+USB転送用PCでは、同梱の補助スクリプトや手動コマンドを使えます。
 
 ```bash
-JUPITER2_ROOT="$PWD"
-# ビルド手順で設定したOUT環境変数を使います。
-REL="$OUT_RAM_BOOT/release"
 FIT=ram-boot-keystone.itb
 ```
 
-USB RAM起動用bundleを受け取った場合は、SHA-256を照合して展開し、
-`REL` に展開先の `release/` の絶対パスを指定します。
-`FIT` はその `images/` に入っている統合FITの名前です。
-[USB RAM起動用bundleの展開手順](jupiter2-build-install-test.md#ram-boot-bundle)
+販売元OpenSBIで試験する場合は `FIT=ram-boot-vendor.itb` を指定します。
+リポジトリ内のスクリプトを使う任意手順では、`JUPITER2_ROOT` にリポジトリルートの絶対パスを設定します。
+まず下の第1節でファイルを確認し、第2〜3節でFSBLとFITをUSB転送します。
+UARTでU-Bootプロンプトが表示されたら、第4〜5節でLinuxを起動します。
 
 PC操作用の端末とUART端末を分けます。生成した `boot-linux.cmd` はUARTのU-Bootに入力します。
 ファームウェアをRAMに読み込み、Linuxのkernel・initrd・DTBはUFSから読みます。
@@ -122,10 +121,8 @@ UARTに書込み表示があれば、その操作も記録する。
 <a id="coexistence-linux-boot"></a>
 ## 4. UFSと起動ファイルを確認する（UART）
 
-Pico-ITXでは、OpenSBIのヒープを192 KiBにしたKeystone・OP-TEE同梱FITでU-Boot本体を起動し、
-UFS上のLinuxを16 CPUで立ち上げてBianbuにログインした。Keystoneの `hello` と `hello-native`
-も合格した。ここからUARTのU-BootプロンプトでLinuxを起動する。
-[同梱FITでの実機試験結果](jupiter2-coexistence-16-pmp-plan.md#pico-itx-linux-pass)
+第2〜3節のUSB転送が完了し、UARTにU-Bootの `=>` が表示されたら進みます。
+標準のKeystone＋OP-TEE構成では、READMEの第4.2〜4.3節で配置したLinux Image、fTPM・IMA用initrd、同梱FITに対応するLinux用DTBを確認します。
 
 以下は**UART端末のU-Bootプロンプト（=>）**へ直接入力する。
 開発PCのBashでは実行しない。
@@ -146,8 +143,8 @@ ls scsi 0:2 /spacemit/6.18.3-generic/
 ```
 
 今回の実機はYMTC YMUS8B5TH1A1C1、119.1 GBで、0:1=ESP、0:2=bootfs、0:3=rootfs。
-kernel=/Image-6.18.3-keystone、initrd=/initrd.img-6.18.3、
-DTB=/spacemit/6.18.3-generic/k3-pico-itx.dtbを確認した。
+標準構成の例では、bootfs上の `/Image-6.18.3-keystone`、`/initrd.img-6.18.3-ftpm-ima`、
+`/spacemit/6.18.3-generic/k3-pico-itx-keystone-optee.dtb` を確認します。
 Partition Type: EFIはGPT形式の表示で、GRUBの起動指定ではない。
 別実機ではpart listとファイル一覧に合わせる。
 Keystone・OP-TEE同梱FITの場合は、同じディレクトリに `k3-pico-itx-keystone-optee.dtb` があることを

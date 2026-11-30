@@ -538,7 +538,7 @@ REL="$PWD/release"
 UARTのU-Bootで新しいLinux Image、早期登録用initrd、同梱FITに対応するLinux用DTBをロードし、
 既存のrootfs指定とコンソール設定に `ima_ftpm=1 ima_hash=sha256` を加えて起動します。
 標準名のOP-TEE用DTBを指定した起動コマンド生成ツールは、この引数を既定で付加します。
-[USB RAM起動ガイド](doc/jupiter2-ram-boot-guide.md#coexistence-linux-boot)
+[USB RAM起動ガイドの開始位置](doc/jupiter2-ram-boot-guide.md#ram-boot-start)
 
 ### 4.5 Linux IMAとfTPMの連携を確認する
 
