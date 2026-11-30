@@ -58,6 +58,13 @@ sudo fastboot devices
 ```
 
 checksumがOKで、ROMのfastboot機器が一台だけ表示されることを確認する。
+ROMのダウンロード待機中は、シリアル番号欄が `????????????` と表示されることがある。
+次のように対象のJupiter2が一台だけ表示され、checksumが `OK` なら、FSBLの転送へ進める。
+
+```text
+????????????	fastboot
+```
+
 機器が出ない場合は、FDL操作、DRDポート、データケーブル、PCのUSB認識を確認する。
 
 FSBLを転送する。
