@@ -375,6 +375,7 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 
    上記で作ったRV64 dev kitを使って署名済みfTPM TAをビルドします。静的リンク版 `tee-supplicant` も
    ビルドし、両方を `jupiter2-ftpm.tar` にまとめます。
+   `jupiter2-ftpm.tar` は後で第4.1節で他のファイルと一括で実機にコピーするため、ここではリンク先の最初のビルド用スクリプトだけを実行してください。
 
 3. [USB RAM起動用bundleの作成（第1.7節）](doc/jupiter2-build-install-test.md#ram-boot-bundle)
 
