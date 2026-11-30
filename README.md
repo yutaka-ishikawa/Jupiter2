@@ -401,6 +401,31 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 | `$OUT_RAM_BOOT/release/images/FSBL.bin` と `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb` | 3.7節の手順1で生成。USB RAM起動用のFSBLと統合FIT。4.4節でUSB転送用の開発PCから同じビルドの2ファイルを対で実機へ転送します。 |
 | `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` と `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | 別の開発PCからUSB転送する場合に3.7節の手順3で作成。4.1節でUSB転送用の開発PCへコピーし、展開したFSBLとFITを4.4節で使います。 |
 
+開発PCのリポジトリルートで、ビルド時に設定した出力先を使ってファイルの存在を確認します。
+別の開発PCからUSB転送する場合は、`OUT_RAM_BUNDLE` に第3.7節の手順3で使った出力先も設定します。
+
+```bash
+(
+    : "${OUT_NOR_BUNDLE:?通常bundleの出力先を設定してください}"
+    : "${OUT_RAM_BOOT:?RAM起動用FITの出力先を設定してください}"
+    files=(
+        "$OUT_NOR_BUNDLE/bundle.tar.gz"
+        "$OUT_NOR_BUNDLE/bundle.tar.gz.sha256"
+        .build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar
+        "$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb"
+        "$OUT_RAM_BOOT/release/images/FSBL.bin"
+        "$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb"
+    )
+    if [[ -n "${OUT_RAM_BUNDLE:-}" ]]; then
+        files+=(
+            "$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz"
+            "$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256"
+        )
+    fi
+    ls -ld -- "${files[@]}"
+)
+```
+
 fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを揃えた後、第4.3節でJupiter2実機上に生成します。
 
 <a id="phase-deploy"></a>
