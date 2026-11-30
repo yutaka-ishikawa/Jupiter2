@@ -501,8 +501,8 @@ hello二種は `/opt/keystone/<release>/` に配置されます。
 
 4.2節の通常bundleの配置が済んだら、以下の順に進めます。
 
-1. `$HOME/jupiter2-ftpm.tar` を実機の `$HOME/jupiter2-optee/ftpm/` に展開します。
-   `$HOME/tmp/jupiter2-ftpm-initramfs/` のスクリプトを使い、TAと `tee-supplicant` をinitramfsに取り込むフックを配置します。
+1. リンク先の案内に従って実機でfTPMのtarを展開し、続けて2つ目のスクリプトを実行してinitramfsフックを配置します。
+   1つ目のスクリプトによる転送は第4.1節で完了しています。
    [早期登録ファイルの配置](doc/jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する)
 2. bundleと配置済みImage・config・ドライバーを照合し、必要なら旧 `/boot/config-<release>` を
    バックアップしてから `mkinitramfs` で `/boot/initrd.img-<release>-ftpm-ima` を生成し、TA・supplicant・フックの実行ファイル・fTPMモジュールが含まれることを確認します。
