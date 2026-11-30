@@ -260,6 +260,10 @@ make build JOBS=20
 
 QEMU、OpenSBI＋SM、Linuxとmodules、SDK/Eyrie、Keystone driver、sample群、
 乱数・暗号の各profile、verificationプログラムと検証用modulesをビルドします。
+
+**`make build` が正常に完了していれば、3.2〜3.4節のビルドは完了済みです。**
+3.2節の `make build` の再実行、3.3節の `make firmware`、3.4節の `make keystone` は省略できます。
+QEMUで試験する場合は3.6節へ、実機用のOP-TEE・fTPM・同梱FITと配布bundleを作る場合は3.7〜3.8節へ進みます。
 **このコマンドではQEMU試験、実機への配置、RAM用統合FITの作成、NOR書き込みは行いません。**
 
 | 成果物・用途 | 既定の場所 |
@@ -276,7 +280,10 @@ QEMU、OpenSBI＋SM、Linuxとmodules、SDK/Eyrie、Keystone driver、sample群�
 
 ### 3.3 OpenSBI＋Keystone SMのビルド
 
-SMだけを変更した場合は、全体ビルドの代わりに次を実行します。
+OpenSBI＋Keystone SMだけをビルドする場合は、次を実行します。
+実機用だけを作る場合は3.2節を省き、ここでOpenSBIを用意してから3.4節へ進めます。
+3.7節から参照する実機用ビルド手順の第1.4節でも`make opensbi`を実行するため、
+そこでOpenSBIを用意する場合はこの節を省けます。
 
 ```bash
 make firmware JOBS=20
@@ -294,14 +301,16 @@ SMの最適化・生成サイズは[サイズ調査](doc/jupiter2-firmware-size-
 
 ### 3.4 Linuxカーネル・モジュール・ドライバーのビルド
 
-標準の実機構成では、SM、OpenSBI、Linux、Keystoneドライバーをまとめてビルドします。
+Linuxカーネル・モジュールとKeystoneドライバーをビルドするには、次を実行します。
 
 ```bash
 export CROSS_COMPILE=riscv64-linux-gnu-
 make keystone JOBS=20
 ```
 
-`make keystone`は依存するSM・OpenSBI・Linux・SDK/Eyrieも処理し、対応driverとguest-overlayを作ります。
+`make keystone`は依存するSM・Linux・SDK/Eyrieを処理し、対応するドライバーとguest-overlayを作ります。
+Linuxのビルドも含むので、`make linux`の個別実行は不要です。
+OpenSBIへのSMのリンクは`make firmware`または`make opensbi`が行います。
 標準のJupiter2 Linux設定でIMA（`ima-ng`、SHA-256、PCR 10）とfTPMドライバーを有効にします。
 Imageは`.build-k3/linux/arch/riscv/boot/Image`、driverは`.build-keystone/driver/keystone-driver.ko`です。
 実機へは同じkernel buildに対応するmodulesとdriverを配置します。
