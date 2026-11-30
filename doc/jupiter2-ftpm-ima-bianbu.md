@@ -54,6 +54,7 @@ scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:tmp/"
 ```
 
 展開が成功したら、続けて実機上で次のスクリプトを実行し、initramfsフックを配置する。
+配置先に既存ファイルがあれば、対象のパスを表示してから上書きする。
 
 ```sh
 (
@@ -61,15 +62,21 @@ scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:tmp/"
     cd "$HOME/tmp/jupiter2-ftpm-initramfs"
     FTPM_STAGE="$HOME/jupiter2-optee/ftpm"
     ASSETS=/usr/local/lib/jupiter2-ftpm-initramfs
+    HOOK=/etc/initramfs-tools/hooks/jupiter2-ftpm
     UUID=bc50d971-d4c9-42c4-82cb-343fb7f37896
 
     test -s "$FTPM_STAGE/tee-supplicant"
     test -s "$FTPM_STAGE/$UUID.ta"
     sudo mkdir -p "$ASSETS" /etc/initramfs-tools/hooks
+    for file in "$ASSETS/prepare" "$ASSETS/tee-supplicant" "$ASSETS/$UUID.ta" "$HOOK"; do
+        if sudo test -f "$file" || sudo test -L "$file"; then
+            printf '上書きします %s\n' "$file"
+        fi
+    done
     sudo install -m 0755 prepare "$ASSETS/prepare"
     sudo install -m 0755 "$FTPM_STAGE/tee-supplicant" "$ASSETS/tee-supplicant"
     sudo install -m 0644 "$FTPM_STAGE/$UUID.ta" "$ASSETS/$UUID.ta"
-    sudo install -m 0755 hook /etc/initramfs-tools/hooks/jupiter2-ftpm
+    sudo install -m 0755 hook "$HOOK"
 )
 ```
 
