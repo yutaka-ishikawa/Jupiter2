@@ -34,6 +34,7 @@ scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:tmp/"
 ```
 
 コピー後、実機上で先に `$HOME/jupiter2-ftpm.tar` を `$HOME/jupiter2-optee/ftpm` に展開する。
+展開先に同名ファイルがあれば、対象のパスを表示してから上書きする。
 
 ```sh
 (
@@ -41,6 +42,11 @@ scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:tmp/"
     FTPM_UUID=bc50d971-d4c9-42c4-82cb-343fb7f37896
     FTPM_STAGE="$HOME/jupiter2-optee/ftpm"
     mkdir -p -- "$FTPM_STAGE"
+    for file in "$FTPM_STAGE/$FTPM_UUID.ta" "$FTPM_STAGE/tee-supplicant"; do
+        if [ -f "$file" ] || [ -L "$file" ]; then
+            printf '上書きします %s\n' "$file"
+        fi
+    done
     tar -xf "$HOME/jupiter2-ftpm.tar" -C "$FTPM_STAGE" -- "$FTPM_UUID.ta" tee-supplicant
     test -s "$FTPM_STAGE/$FTPM_UUID.ta"
     test -s "$FTPM_STAGE/tee-supplicant"
