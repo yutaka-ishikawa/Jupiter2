@@ -399,7 +399,7 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 | `.build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar` | fTPM TAと `tee-supplicant`。第4.1節でJupiter2実機のホームディレクトリへ転送します。 |
 | `$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb` | `microsoft,ftpm` 入りのLinux用DTB。第4.1節でJupiter2実機へ転送し、第4.3節で配置します。 |
 | `$OUT_RAM_BOOT/release/images/FSBL.bin` と `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb` | USB RAM起動用のFSBLと統合FIT。USB転送を行う開発PCから、同じビルドの2ファイルを対で使います。 |
-| `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` と `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | 別の開発PCからUSB転送する場合に第1.7節で作成し、その開発PCへコピーします。 |
+| `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` と `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | 別の開発PCからUSB転送する場合は、文書「Jupiter2実機用イメージのビルド・導入・試験」の[第1.7節「BootROMからRAM上で起動するFSBLと統合FITをbundleにする」](doc/jupiter2-build-install-test.md#ram-boot-bundle)に従って作成し、その開発PCへコピーします。 |
 
 fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを揃えた後、第4.3節でJupiter2実機上に生成します。
 
