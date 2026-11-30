@@ -84,6 +84,7 @@ else
 fi
 
 lsblk -f > "$INFO_DIR/lsblk.txt"
+lsblk -o PATH,PARTUUID,PARTLABEL,MOUNTPOINTS > "$INFO_DIR/partitions.txt"
 findmnt > "$INFO_DIR/findmnt.txt"
 findmnt --target / > "$INFO_DIR/root-mount.txt"
 findmnt --target /boot > "$INFO_DIR/boot-mount.txt"
@@ -109,6 +110,7 @@ fi
 | `meminfo.txt`、`iomem.txt`、`dmesg.txt` | Linuxから見えるRAM容量、物理メモリ配置、カーネルログ |
 | `running.dtb` | 実機Linuxに渡されたFDTの原本。原本がない場合は再構成版を `running-reconstructed.dtb` として保存 |
 | `lsblk.txt`、`findmnt.txt`、`root-mount.txt`、`boot-mount.txt` | ストレージ、全マウント、`/` と `/boot` を含むファイルシステム |
+| `partitions.txt` | Linuxのデバイスパス、PARTUUID、区画ラベル、マウント先 |
 | `cmdline.txt`、`proc-mtd.txt`、`env_k3.txt` | Linux起動引数、MTD区画、使用中の起動設定（存在する場合） |
 GRUBやextlinuxを使用している場合は、[導入手順の第5章](doc/milkv-jupiter2-stack-install.md#5-実機の現状記録とバックアップ)
 に従って使用中の設定もこのディレクトリに保存します。起動媒体、

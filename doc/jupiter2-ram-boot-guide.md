@@ -193,15 +193,19 @@ setenv ima_args
 
 ### 5.3 共通のLinux起動手順
 
-この実機の例では `scsi 0:2` がbootfs、`scsi 0:3` がrootfsです。
-`root=PARTUUID=` に指定する値は、rootfsパーティションのPARTUUIDです。
-稼働中のJupiter2のLinuxで `findmnt -no SOURCE /` を実行してルートのデバイスを特定し、
-`lsblk -o PATH,PARTUUID,MOUNTPOINTS` でそのデバイスの `PARTUUID` を控えます。
-READMEの事前採取を済ませていれば、`root-mount.txt` でもルートのデバイスを確認できます。
-UARTのU-Bootでも、`scsi scan` 後に `part list scsi 0` で区画を確認し、
-rootfsが `0:3` の場合は `part uuid scsi 0:3` でPARTUUIDを表示できます。
-以下の起動例にある `73708e51-d3a9-4b6f-ab55-894cd1d8b4a0` はこの実機の値です。
-使用する実機の区画番号やPARTUUIDが異なる場合は、以下の `load` のbootfs指定と `root=PARTUUID=` をそれぞれ合わせます。
+以下の起動例で実機に合わせる値は、3つの `load scsi 0:2 ...` にある **`scsi 0:2`** と、
+`setenv bootargs` にある **`root=PARTUUID=73708e51-d3a9-4b6f-ab55-894cd1d8b4a0`** です。
+
+| 設定 | 取得方法と保存先 |
+| --- | --- |
+| `load scsi 0:2 ...` の `scsi 0:2` | U-Bootで指定するbootfsです。`0:2` はSCSIデバイス0の第2パーティションを表します。この例は第4節で `scsi scan`、`part list scsi 0`、`ls scsi 0:2 /` を実行し、Imageとinitrdがある区画を確認した結果です。確認結果はUSB転送用PCで保存するUARTログに残します。実機Linuxで採取した `boot-mount.txt` には `/boot` のマウント元が記録されます。 |
+| `root=PARTUUID=...` | Linuxが `/` としてマウントするrootfsパーティションを指定します。実機Linuxで `findmnt -no SOURCE /` から得たデバイスを `lsblk -o PATH,PARTUUID,PARTLABEL,MOUNTPOINTS` で照合します。採取結果は `root-mount.txt` と `partitions.txt` に保存されます。既存の起動引数に `root=PARTUUID=...` があれば `cmdline.txt` でも確認できます。この例のrootfsは `scsi 0:3` なので、U-Bootでは `scsi scan` 後に `part uuid scsi 0:3` でも確認できます。 |
+
+Linux側の採取ファイルは、READMEの2.2節で実機の `$HOME/jupiter2-linux-capture-<採取ID>/` に保存し、
+2.4節で開発PCの `hardware/jupiter2/captures/<採取ID>/` にコピーします。
+[READMEの実機情報採取](../README.md#22-導入前の実機情報を採取)
+
+実機の構成が例と異なる場合は、3つの `load` すべてのbootfs指定と、`bootargs` のrootfsのPARTUUIDを更新します。
 **各loadの成功を確認してから次へ進み、失敗した場合はbootiを実行しない。**
 
 ```text
