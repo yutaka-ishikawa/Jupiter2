@@ -209,9 +209,10 @@ PATH           PARTUUID                             PARTLABEL MOUNTPOINTS
 /dev/sda3      73708e51-d3a9-4b6f-ab55-894cd1d8b4a0 rootfs    /
 ```
 
-Linux側の採取ファイルは、READMEの2.2節で実機の `$HOME/jupiter2-linux-capture-<採取ID>/` に保存し、
-2.4節で開発PCの `hardware/jupiter2/captures/<採取ID>/` にコピーします。
-[READMEの実機情報採取](../README.md#22-導入前の実機情報を採取)
+READMEの2.2節で採取し、2.4節まで完了していれば、`boot-mount.txt`、`root-mount.txt`、
+`partitions.txt`、`cmdline.txt` はすでに開発PCの `hardware/jupiter2/captures/<採取ID>/` にあります。
+この段階では、そこに保存済みのファイルを参照します。
+[READMEの実機情報採取（2.2節）](../README.md#22-導入前の実機情報を採取)
 
 実機の構成が例と異なる場合は、3つの `load` すべてのbootfs指定と、`bootargs` のrootfsのPARTUUIDを更新します。
 **各loadの成功を確認してから次へ進み、失敗した場合はbootiを実行しない。**
