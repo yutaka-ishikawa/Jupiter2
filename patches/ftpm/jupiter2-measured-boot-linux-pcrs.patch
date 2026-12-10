@@ -1,0 +1,15 @@
+diff --git a/platform/fTPM_event_log.c b/platform/fTPM_event_log.c
+index 16c3bd9..783948b 100644
+--- a/platform/fTPM_event_log.c
++++ b/platform/fTPM_event_log.c
+@@ -390,7 +390,9 @@ static bool valid_jupiter2_log(const unsigned char *buf, size_t size)
+ 	const unsigned char *event = buf + offset;
+ 	uint32_t data_size;
+ 
+-	if (size - offset < record_size || read_le32(event) > 1 ||
++	if (size - offset < record_size ||
++	    (read_le32(event) > 1 && read_le32(event) != 8 &&
++	     read_le32(event) != 9) ||
+ 	    read_le32(event + 4) == EV_NO_ACTION ||
+ 	    read_le32(event + 8) != 1 || event[12] != 0x0b || event[13]) {
+ 	    return false;

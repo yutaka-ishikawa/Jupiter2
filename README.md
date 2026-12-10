@@ -357,6 +357,9 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 ### 3.7 OP-TEE Core、fTPM、同梱FITを用意する
 
 開発PCで、構成に応じて実機用ビルド手順を選びます。
+標準のKeystone＋OP-TEE＋fTPM＋Linux IMA構成では、Measured Bootが既定で有効です。
+OP-TEEのみをビルドする場合は、手順1の前に `export JUPITER2_MEASURED_BOOT=0` を実行します。
+[Measured Bootのビルド設定（3.10節）](#measured-boot)
 
 第1.6節は実機への配置・起動確認の手順です。3.7節のビルド段階では実行せず、
 標準構成では3.8節で通常bundleを作成してから、[READMEの第4章](#phase-deploy)で実機への配置と起動確認を行います。
@@ -429,6 +432,24 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 ```
 
 fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを揃えた後、第4.3節でJupiter2実機上に生成します。
+
+<a id="measured-boot"></a>
+### 3.10 Measured Bootのビルド設定
+
+標準のKeystone＋OP-TEE＋fTPM＋Linux IMA構成では、SPLとU-Boot本体のMeasured Bootを既定で有効にします。
+3.7節の実機用ビルド手順では、`JUPITER2_MEASURED_BOOT` の未設定時に `1` を使用し、各コンポーネントに以下の設定を渡します。
+
+| ビルド対象 | 既定で指定するオプション | 役割 |
+| --- | --- | --- |
+| FSBL（U-Boot SPL）・U-Boot本体・統合FIT | ビルダーの `--spl-measurement-log`。U-Boot側で `CONFIG_SPL_JUPITER2_MEASURED_BOOT=y` と `CONFIG_JUPITER2_LINUX_MEASURED_BOOT=y` を有効化 | SPLが起動時のイベントログを生成し、U-Boot本体がLinux起動直前のイベントをOpenSBI経由で追記します。 |
+| OP-TEE Core | `CFG_CORE_TPM_EVENT_LOG=y`、`CFG_K3_FSBL_EVENT_LOG=y` | OpenSBIが確定したログを、保護領域からfTPM TAへ渡します。 |
+| fTPM TA | `CFG_TA_MEASURED_BOOT=y`、`CFG_TA_EVENT_LOG_SIZE=8192` | 最大8 KiBのイベントログを再生し、SHA-256バンクのPCRに反映します。 |
+
+実機起動時のLinux引数 `ima_ftpm=1 ima_hash=sha256` は、IMA初期化前にfTPMを準備し、IMAのハッシュをSHA-256に設定します。
+対応するFSBL・FIT・fTPM TAを同じ構成で作り、第4章の手順で起動します。
+
+測定対象、PCR割り当て、upstream U-Bootとの差分、QEMUでのPCR実測値は次の文書を参照してください。
+[Jupiter2のブート測定対象とPCR割り当て](doc/jupiter2-linux-measured-boot.md)
 
 <a id="phase-deploy"></a>
 ## 4. フェーズ3：実機への配置と起動確認

@@ -100,3 +100,6 @@ libsbi-objs-y += sbi_trap_v_ldst.o
 libsbi-objs-y += sbi_unpriv.o
 libsbi-objs-y += sbi_expected_trap.o
 libsbi-objs-y += sbi_cppc.o
+
+libsbi-objs-$(CONFIG_K3_KEYSTONE_SM) += sbi_ecall_k3_measured_boot.o
+carray-sbi_ecall_exts-$(CONFIG_K3_KEYSTONE_SM) += ecall_k3_measured_boot

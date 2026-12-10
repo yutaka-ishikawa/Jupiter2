@@ -31,7 +31,7 @@ def replay(data):
         raise ValueError("invalid SHA-256 algorithm table or vendor size")
 
     events = []
-    pcrs = {0: bytes(32), 1: bytes(32)}
+    pcrs = {pcr: bytes(32) for pcr in (0, 1, 8, 9)}
     offset = end
     while offset < len(data):
         (pcr, event_type, count), offset = take(data, offset, "<III")

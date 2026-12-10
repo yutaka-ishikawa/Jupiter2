@@ -1,0 +1,100 @@
+diff --git a/core/kernel/tpm.c b/core/kernel/tpm.c
+index 2ca741a..39d9e23 100644
+--- a/core/kernel/tpm.c
++++ b/core/kernel/tpm.c
+@@ -24,6 +24,29 @@ register_phys_mem(MEM_AREA_ROM_SEC, CFG_K3_FSBL_EVENT_LOG_BASE,
+ 
+ static void *tpm_log_addr;
+ static size_t tpm_log_size;
++#ifdef CFG_K3_FSBL_EVENT_LOG
++static const uint32_t *tpm_final_log_size;
++
++static size_t tpm_current_log_size(void)
++{
++    uint32_t size = 0;
++
++    if (!tpm_final_log_size) {
++	return tpm_log_size;
++    }
++    size = __atomic_load_n(tpm_final_log_size, __ATOMIC_ACQUIRE);
++    if (size <= tpm_log_size ||
++	size > CFG_K3_FSBL_EVENT_LOG_SIZE - sizeof(size)) {
++	return 0;
++    }
++    return size;
++}
++#else
++static size_t tpm_current_log_size(void)
++{
++    return tpm_log_size;
++}
++#endif
+ 
+ /*
+  * Check whether the node at @offs contains TPM Event Log information or not.
+@@ -123,30 +146,31 @@ static void get_tpm_phys_params(void *fdt __maybe_unused,
+ TEE_Result tpm_get_event_log(void *buf, size_t *size)
+ {
+ 	const size_t buf_size = *size;
++	const size_t log_size = tpm_current_log_size();
+ 
+-	*size = tpm_log_size;
++	*size = log_size;
+ 	if (!buf) {
+ 		EMSG("TPM: Invalid buffer");
+ 		return TEE_ERROR_BAD_PARAMETERS;
+ 	}
+ 
+-	if (buf_size < tpm_log_size) {
++	if (buf_size < log_size) {
+ 		EMSG("TPM: Not enough space for the log: %zu, %zu",
+-		     buf_size, tpm_log_size);
++		     buf_size, log_size);
+ 		return TEE_ERROR_SHORT_BUFFER;
+ 	}
+ 
+-    if (!tpm_log_addr || !tpm_log_size) {
++    if (!tpm_log_addr || !log_size) {
+ 	return TEE_ERROR_NO_DATA;
+     }
+-	memcpy(buf, tpm_log_addr, tpm_log_size);
++	memcpy(buf, tpm_log_addr, log_size);
+ 
+ 	return TEE_SUCCESS;
+ }
+ 
+ TEE_Result tpm_get_event_log_size(size_t *size)
+ {
+-	*size = tpm_log_size;
++	*size = tpm_current_log_size();
+ 
+ 	return TEE_SUCCESS;
+ }
+@@ -164,12 +188,26 @@ void tpm_map_log_area(void *fdt)
+ 	EMSG("TPM: Fixed FSBL event log rejected");
+ 	return;
+     }
+-    tpm_log_addr = phys_to_virt(log_addr, MEM_AREA_ROM_SEC, tpm_log_size);
++    int node = fdt_path_offset(fdt, "/tpm-event-log");
++    int len = 0;
++    const void *flag = fdt_getprop(fdt, node, "spacemit,uboot-measurements",
++				 &len);
++
++    if (flag && len) {
++	tpm_log_size = 0;
++	return;
++    }
++    tpm_log_addr = phys_to_virt(log_addr, MEM_AREA_ROM_SEC,
++			      flag ? CFG_K3_FSBL_EVENT_LOG_SIZE : tpm_log_size);
+     if (!tpm_log_addr) {
+ 	tpm_log_size = 0;
+ 	EMSG("TPM: Fixed FSBL event log mapping missing");
+ 	return;
+     }
++    if (flag) {
++	tpm_final_log_size = (const uint32_t *)((const uint8_t *)tpm_log_addr +
++			     CFG_K3_FSBL_EVENT_LOG_SIZE - sizeof(uint32_t));
++    }
+     IMSG("TPM: Fixed FSBL event log ready (%zu bytes)", tpm_log_size);
+     return;
+ #endif

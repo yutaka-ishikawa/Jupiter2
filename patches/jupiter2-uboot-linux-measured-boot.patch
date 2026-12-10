@@ -1,0 +1,158 @@
+diff --git a/arch/riscv/Kconfig b/arch/riscv/Kconfig
+index 4f3d8e0..c7ac485 100644
+--- a/arch/riscv/Kconfig
++++ b/arch/riscv/Kconfig
+@@ -449,3 +449,11 @@ config RISCV_OPTEE_SUPPORT
+ 	default n
+ 
+ endmenu
++
++config JUPITER2_LINUX_MEASURED_BOOT
++	bool "Append Jupiter2 Linux boot measurements through OpenSBI"
++	depends on RISCV_SMODE && CMD_BOOTI && 64BIT
++	select SHA256
++	help
++	  Append measurements of the Image, initrd, final DTB and bootargs
++	  to the protected Jupiter2 log before handing control to Linux.
+diff --git a/arch/riscv/lib/bootm.c b/arch/riscv/lib/bootm.c
+index db59196..09d1c93 100644
+--- a/arch/riscv/lib/bootm.c
++++ b/arch/riscv/lib/bootm.c
+@@ -22,6 +22,12 @@
+ #include <dm/device.h>
+ #include <dm/root.h>
+ #include <u-boot/zlib.h>
++#ifdef CONFIG_JUPITER2_LINUX_MEASURED_BOOT
++#include <asm/sbi.h>
++#include <mapmem.h>
++#include <hexdump.h>
++#include <u-boot/sha256.h>
++#endif
+ 
+ DECLARE_GLOBAL_DATA_PTR;
+ 
+@@ -76,6 +82,81 @@ static void boot_prep_linux(bootm_headers_t *images)
+ 	}
+ }
+ 
++#ifdef CONFIG_JUPITER2_LINUX_MEASURED_BOOT
++#define JUPITER2_MB_SBI_EXT 0x08004a32
++
++static int measure_linux_event(unsigned int index, const void *data,
++			       ulong length)
++{
++	u8 digest[SHA256_SUM_LEN];
++	char hex[SHA256_SUM_LEN * 2 + 1];
++	ulong word[4] = { 0 };
++	unsigned int i;
++	struct sbiret result;
++
++	if (length > UINT_MAX)
++		return -EOVERFLOW;
++
++	sha256_csum_wd(data, length, digest, CHUNKSZ_SHA256);
++	for (i = 0; i < sizeof(digest); i++)
++		word[i / 8] |= (ulong)digest[i] << (8 * (i % 8));
++
++	result = sbi_ecall(JUPITER2_MB_SBI_EXT, index, word[0], word[1],
++			   word[2], word[3], 0, 0);
++	if (result.error) {
++		printf("Jupiter2: SBI measurement event %u rejected (%ld)\n",
++		       index, result.error);
++		return -EIO;
++	}
++	*bin2hex(hex, digest, sizeof(digest)) = '\0';
++	printf("J2MB: Linux event %u %s\n", index, hex);
++	return 0;
++}
++
++static int measure_linux(bootm_headers_t *images)
++{
++	const char *bootargs;
++	const void *initrd;
++	const void *image;
++	ulong length;
++	int chosen;
++	int size;
++	int ret;
++
++	if (!images->ft_len || !images->os.image_len ||
++	    images->initrd_end < images->initrd_start)
++		return -EINVAL;
++
++	chosen = fdt_path_offset(images->ft_addr, "/chosen");
++	bootargs = fdt_getprop(images->ft_addr, chosen, "bootargs", &size);
++	if (!bootargs) {
++		if (size != -FDT_ERR_NOTFOUND)
++			return -EINVAL;
++		bootargs = "";
++		size = 1;
++	} else if (size < 1 || strnlen(bootargs, size) != size - 1) {
++		return -EINVAL;
++	}
++
++	image = map_sysmem(images->os.image_start, images->os.image_len);
++	ret = measure_linux_event(0, image, images->os.image_len);
++	unmap_sysmem(image);
++	if (ret)
++		return ret;
++	length = images->initrd_end - images->initrd_start;
++	initrd = length ? map_sysmem(images->initrd_start, length) : "";
++	ret = measure_linux_event(1, initrd, length);
++	if (length)
++		unmap_sysmem(initrd);
++	if (ret)
++		return ret;
++	ret = measure_linux_event(2, images->ft_addr, fdt_totalsize(images->ft_addr));
++	if (ret)
++		return ret;
++	return measure_linux_event(3, bootargs, size);
++}
++#endif
++
+ static void boot_jump_linux(bootm_headers_t *images, int flag)
+ {
+ 	void (*kernel)(ulong hart, void *dtb);
+@@ -91,6 +172,12 @@ static void boot_jump_linux(bootm_headers_t *images, int flag)
+ 	debug("## Transferring control to kernel (at address %08lx) ...\n",
+ 	      (ulong)kernel);
+ 
++#ifdef CONFIG_JUPITER2_LINUX_MEASURED_BOOT
++	if (!fake && measure_linux(images)) {
++		printf("Jupiter2: Linux boot measurement failed\n");
++		hang();
++	}
++#endif
+ 	announce_and_cleanup(fake);
+ 
+ 	if (!fake) {
+diff --git a/cmd/booti.c b/cmd/booti.c
+index 397d4b8..d20a764 100644
+--- a/cmd/booti.c
++++ b/cmd/booti.c
+@@ -87,6 +87,11 @@ static int booti_start(struct cmd_tbl *cmdtp, int flag, int argc,
+ 
+ 	images->ep = relocated_addr;
+ 	images->os.start = relocated_addr;
++	if (IS_ENABLED(CONFIG_JUPITER2_LINUX_MEASURED_BOOT)) {
++		images->os.image_start = relocated_addr;
++		images->os.image_len = image_size;
++	}
++
+ 	images->os.end = relocated_addr + image_size;
+ 
+ 	lmb_reserve(&images->lmb, images->ep, le32_to_cpu(image_size));
+diff --git a/common/spl/spl_fit.c b/common/spl/spl_fit.c
+index 87eaa5b..45ee063 100644
+--- a/common/spl/spl_fit.c
++++ b/common/spl/spl_fit.c
+@@ -828,6 +828,9 @@ int jupiter2_mb_publish(void *fdt)
+     if (!ret) {
+ 	ret = fdt_setprop_u32(fdt, node, "tpm_event_log_size", 0);
+     }
++    if (!ret) {
++	ret = fdt_setprop(fdt, node, "spacemit,uboot-measurements", NULL, 0);
++    }
+     if (ret) {
+ 	return ret;
+     }

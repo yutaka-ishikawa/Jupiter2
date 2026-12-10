@@ -377,6 +377,24 @@ static int mpxy_opteed_init(const void *fdt, int nodeoff,
 	sbi_printf("K3 OP-TEE boot DTB rejected (%d)\n", rc);
 	return rc;
     }
+    if (measured_boot) {
+	int log_node = fdt_path_offset(fdt, "/tpm-event-log");
+	const void *flag = fdt_getprop(fdt, log_node,
+				      "spacemit,uboot-measurements", &len);
+
+	if (flag) {
+	    const fdt32_t *size = fdt_getprop(fdt, log_node,
+					     "tpm_event_log_size", NULL);
+
+	    if (len) {
+		return SBI_EINVAL;
+	    }
+	    rc = sbi_k3_mb_enable_linux_events(udomain, fdt32_ld(size));
+	    if (rc) {
+		return rc;
+	    }
+	}
+    }
 #endif
 
 	val = fdt_getprop(fdt, nodeoff, "riscv,sbi-mpxy-channel-id", &len);

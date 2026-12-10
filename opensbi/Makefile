@@ -550,6 +550,9 @@ $(build_dir)/%.dep: $(src_dir)/%.carray $(KCONFIG_AUTOHEADER)
 	$(call compile_gen_dep,$@,.c,$< $(KCONFIG_AUTOHEADER))
 	$(call compile_gen_dep,$@,.o,$(@:.dep=.c))
 
+# The ecall array entries are selected in objects.mk.
+$(build_dir)/lib/sbi/sbi_ecall_exts.carray.c: $(src_dir)/lib/sbi/objects.mk
+
 $(build_dir)/%.carray.c: $(src_dir)/%.carray $(src_dir)/scripts/carray.sh $(KCONFIG_AUTOHEADER)
 	$(call compile_carray,$@,$<)
 

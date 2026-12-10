@@ -443,12 +443,14 @@ def build(args):
     measurement_patches = []
     if args.spl_measurement_log:
         settings['CONFIG_SPL_JUPITER2_MEASURED_BOOT'] = 'y'
+        settings['CONFIG_JUPITER2_LINUX_MEASURED_BOOT'] = 'y'
         patches = diagnostic_patch.parent
         for name in ('jupiter2-spl-measured-boot-log.patch',
                      'jupiter2-spl-measured-boot-fit.patch',
                      'jupiter2-spl-measured-boot-handoff.patch',
                      'jupiter2-spl-measured-boot-payloads.patch',
-                     'jupiter2-spl-measured-boot-dtb.patch'):
+                     'jupiter2-spl-measured-boot-dtb.patch',
+                     'jupiter2-uboot-linux-measured-boot.patch'):
             patch = patches / name
             run(['git', 'apply', '--check', patch], cwd=source)
             run(['git', 'apply', '--intent-to-add', patch], cwd=source)

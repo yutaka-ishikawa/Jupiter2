@@ -1,5 +1,7 @@
 # Jupiter2標準構成への起動時測定の統合計画
 
+[測定対象・PCR割り当てとupstream U-Bootとの比較](jupiter2-linux-measured-boot.md)
+
 標準のKeystone＋OP-TEE＋fTPM＋Linux IMA構成で、SPLの測定をSHA-256 PCR 0・1へ反映し、その後にIMAがboot_aggregateを採取してPCR 10へ反映する。PCR 2〜9は測定対象を割り当てた場合に検証する。
 
 ## 現状

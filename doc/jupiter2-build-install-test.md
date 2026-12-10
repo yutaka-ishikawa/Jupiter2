@@ -127,12 +127,25 @@ RV64版 `tee-supplicant` を用意します。
     set -eu
     CROSS="${CROSS_COMPILE:-riscv64-linux-gnu-}"
     JOBS="${JOBS:-20}"
-    OPTEE_OUT="${OPTEE_OUT:-$PWD/.build-k3/optee-hardware/out-huk-dev}"
     FTPM_WORK="$PWD/.build-k3/optee-hardware/ftpm"
     FTPM_UUID=bc50d971-d4c9-42c4-82cb-343fb7f37896
+    FTPM_SRC="$FTPM_WORK/ftpm-src"
+    TA_OUT="$FTPM_WORK/ta"
+    CORE_OUT=out-huk-dev
+    TA_ARGS=()
+    if [[ "${JUPITER2_MEASURED_BOOT:-1}" == 1 ]]; then
+        FTPM_SRC="$FTPM_WORK/ftpm-src-measured"
+        TA_OUT="$FTPM_WORK/ta-measured"
+        CORE_OUT=out-huk-dev-measured
+        TA_ARGS=(CFG_TA_MEASURED_BOOT=y CFG_TA_EVENT_LOG_SIZE=8192)
+    fi
+    OPTEE_OUT="${OPTEE_OUT:-$PWD/.build-k3/optee-hardware/$CORE_OUT}"
 
     test -s "$OPTEE_OUT/core/tee.bin"
     test -s "$OPTEE_OUT/export-ta_rv64/mk/ta_dev_kit.mk"
+    if [[ "${JUPITER2_MEASURED_BOOT:-1}" == 1 ]]; then
+        grep -qx 'CFG_K3_FSBL_EVENT_LOG=y' "$OPTEE_OUT/conf.mk"
+    fi
     mkdir -p "$FTPM_WORK/transfer"
 
     checkout_source() {
@@ -147,26 +160,31 @@ RV64版 `tee-supplicant` を用意します。
         fi
     }
 
-    checkout_source "$FTPM_WORK/ftpm-src" https://github.com/OP-TEE/optee_ftpm.git \
+    checkout_source "$FTPM_SRC" https://github.com/OP-TEE/optee_ftpm.git \
         6f99e783eb9bb57c314a881433d4ec970de87959
     checkout_source "$FTPM_WORK/ms-tpm" https://github.com/microsoft/ms-tpm-20-ref.git \
         98b60a44aba79b15fcce1c0d1e46cf5918400f6a
     checkout_source "$FTPM_WORK/client-src" https://github.com/OP-TEE/optee_client.git \
         9f4414f62dfc5692fd39f760515ce2d344d07b6d
 
-    make -C "$FTPM_WORK/ftpm-src" -j"$JOBS" O="$FTPM_WORK/ta" \
+    if [[ "${JUPITER2_MEASURED_BOOT:-1}" == 1 ]]; then
+        bash scripts/apply-jupiter2-patch-stack.sh "$FTPM_SRC" \
+            "$PWD/patches/ftpm/"jupiter2-measured-boot-{replay-status,startup-clear,linux-pcrs}.patch
+    fi
+
+    make -C "$FTPM_SRC" -j"$JOBS" O="$TA_OUT" \
         TA_DEV_KIT_DIR="$OPTEE_OUT/export-ta_rv64" CROSS_COMPILE="$CROSS" \
-        CFG_MS_TPM_20_REF="$FTPM_WORK/ms-tpm" CPPFLAGS=-DRADIX_BITS=64
+        CFG_MS_TPM_20_REF="$FTPM_WORK/ms-tpm" CPPFLAGS=-DRADIX_BITS=64 "${TA_ARGS[@]}"
     make -C "$FTPM_WORK/client-src/libteec" -j"$JOBS" OO="$FTPM_WORK/client" \
         CROSS_COMPILE="$CROSS" CC="${CROSS}gcc" AR="${CROSS}ar"
     make -C "$FTPM_WORK/client-src/tee-supplicant" -j"$JOBS" OO="$FTPM_WORK/client" \
         CROSS_COMPILE="$CROSS" CC="${CROSS}gcc" LDFLAGS=-static \
         CFG_TEE_SUPP_PLUGINS=n RPMB_EMU=0
 
-    test -s "$FTPM_WORK/ta/$FTPM_UUID.ta"
-    "${CROSS}readelf" -h "$FTPM_WORK/ta/$FTPM_UUID.elf"
+    test -s "$TA_OUT/$FTPM_UUID.ta"
+    "${CROSS}readelf" -h "$TA_OUT/$FTPM_UUID.elf"
     "${CROSS}readelf" -h "$FTPM_WORK/client/tee-supplicant/tee-supplicant"
-    install -m 0644 "$FTPM_WORK/ta/$FTPM_UUID.ta" "$FTPM_WORK/transfer/"
+    install -m 0644 "$TA_OUT/$FTPM_UUID.ta" "$FTPM_WORK/transfer/"
     install -m 0755 "$FTPM_WORK/client/tee-supplicant/tee-supplicant" "$FTPM_WORK/transfer/"
     tar -C "$FTPM_WORK/transfer" -cf "$FTPM_WORK/jupiter2-ftpm.tar" -- \
         "$FTPM_UUID.ta" tee-supplicant
@@ -174,6 +192,9 @@ RV64版 `tee-supplicant` を用意します。
 ```
 
 `-DRADIX_BITS=64` はMicrosoft参照実装の多倍長整数のワード幅をRV64に合わせます。
+Measured Bootを選択した場合は、TAのソースとビルド先を通常構成と分けます。
+TAが読み込めるログの上限は8 KiBです。転送用tarの名前と出力先は通常構成と共通なので、
+生成したtarを同じ構成のFITと組み合わせて使います。
 署名済みTAと静的リンクした `tee-supplicant` を
 `.build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar` にまとめます。
 開発PCから、このtarを実機ユーザーのホームディレクトリへコピーします。
@@ -296,6 +317,11 @@ python3 scripts/build-jupiter2-reference-ram-boot.py \
 
 ### 1.2 OP-TEE入り構成の共通準備
 
+標準のKeystone＋OP-TEE構成ではMeasured Bootが既定で有効です。未設定の
+`JUPITER2_MEASURED_BOOT` はCore、fTPM TA、FITの各手順で `1` として扱います。
+OP-TEEのみの構成では、Coreのビルド前に `export JUPITER2_MEASURED_BOOT=0` を実行し、
+TAとFITの生成まで同じ設定を引き継ぎます。設定の詳細は[READMEの3.10節](../README.md#measured-boot)を参照してください。
+
 OP-TEEのみの場合は **1.2 → 1.3 → 1.5**、Keystone＋OP-TEEの場合は **1.2 → 1.4 → 1.5** の順にビルドします。
 第1.6節は実機への配置と起動確認の段階で実施します。READMEの3.7節から進めている場合は、
 ここでは第1.6節を省略し、標準構成では通常bundleを作成してから[READMEの第4章](../README.md#phase-deploy)へ進みます。
@@ -309,6 +335,15 @@ Coreのログレベルを2に設定し、起動情報とエラーを残しなが
 ```bash
 OPTEE_WORK="$PWD/.build-k3/optee-hardware"
 OPTEE_SRC="$OPTEE_WORK/optee_os"
+OPTEE_OUT="$OPTEE_WORK/out-huk-dev"
+OPTEE_PATCHES=("$PWD/patches/optee/"{k3-map-efuse-clock-registers,k3-private-boot-dtb}.patch)
+OPTEE_ARGS=()
+if [[ "${JUPITER2_MEASURED_BOOT:-1}" == 1 ]]; then
+    OPTEE_SRC="$OPTEE_WORK/optee_os-measured"
+    OPTEE_OUT="$OPTEE_WORK/out-huk-dev-measured"
+    OPTEE_PATCHES+=("$PWD/patches/optee/"{k3-tpm-event-log-address,k3-tpm-fixed-event-log,k3-tpm-event-log-no-writable-alias,k3-tpm-linux-boot-events}.patch)
+    OPTEE_ARGS=(CFG_CORE_TPM_EVENT_LOG=y CFG_K3_FSBL_EVENT_LOG=y)
+fi
 OPTEE_REV=2fbd6ae54d89ff8621cdc1b5379c6bbe6f2d3c59
 mkdir -p "$OPTEE_WORK"
 if [ ! -e "$OPTEE_SRC" ]; then
@@ -318,21 +353,19 @@ fi
 (
   set -e
   test "$(git -C "$OPTEE_SRC" rev-parse HEAD)" = "$OPTEE_REV"
-  for patch in "$PWD/patches/optee/"{k3-map-efuse-clock-registers,k3-private-boot-dtb}.patch; do
-    git -C "$OPTEE_SRC" apply --reverse --check "$patch" 2>/dev/null ||
-      git -C "$OPTEE_SRC" apply "$patch"
-  done
-  make -C "$OPTEE_SRC" -j20 O="$OPTEE_WORK/out-huk-dev" ARCH=riscv PLATFORM=k3 \
+  bash scripts/apply-jupiter2-patch-stack.sh "$OPTEE_SRC" "${OPTEE_PATCHES[@]}"
+  make -C "$OPTEE_SRC" -j20 O="$OPTEE_OUT" ARCH=riscv PLATFORM=k3 \
     CROSS_COMPILE="$CROSS_COMPILE" CROSS_COMPILE_core="$CROSS_COMPILE" \
     CROSS_COMPILE_ta_rv64="$CROSS_COMPILE" \
     CFG_TEE_CORE_NB_CORE=16 CFG_NUM_THREADS=16 CFG_K3_PRIVATE_BOOT_DTB=y \
     CFG_TEE_CORE_LOG_LEVEL=2 \
     CFG_K3_EFUSE=y CFG_K3_HUK_ALLOW_UNFUSED=y CFG_K3_IOPMP=y CFG_K3_PRNG=y \
-    CFG_MMP_RTC=y CFG_TE200_CRYPTO_DRIVER=y CFG_REE_FS=y CFG_REE_FS_TA=y CFG_RPMB_FS=n
+    CFG_MMP_RTC=y CFG_TE200_CRYPTO_DRIVER=y CFG_REE_FS=y CFG_REE_FS_TA=y CFG_RPMB_FS=n \
+    "${OPTEE_ARGS[@]}"
 )
 
-TEE_BIN="$OPTEE_WORK/out-huk-dev/core/tee.bin"
-TEE_ELF="$OPTEE_WORK/out-huk-dev/core/tee.elf"
+TEE_BIN="$OPTEE_OUT/core/tee.bin"
+TEE_ELF="$OPTEE_OUT/core/tee.elf"
 test -s "$TEE_BIN"
 "${CROSS_COMPILE}readelf" -h -l "$TEE_ELF"
 ```
@@ -426,6 +459,13 @@ ESOS_CONFIGURATION=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["e
 OPTEE_FIT_ARGS=(--optee-bin "$TEE_BIN")
 if [ "$VARIANT" = keystone ]; then
     OPTEE_FIT_ARGS+=(--optee-elf "$TEE_ELF" --pico-itx-pmp16)
+fi
+if [ "${JUPITER2_MEASURED_BOOT:-1}" = 1 ]; then
+    test "$VARIANT" = keystone && grep -qx 'CFG_K3_FSBL_EVENT_LOG=y' "$OPTEE_OUT/conf.mk" || {
+        printf '%s\n' 'Measured Boot requires the Keystone variant and a matching OP-TEE Core' >&2
+        exit 1
+    }
+    OPTEE_FIT_ARGS+=(--spl-measurement-log)
 fi
 python3 scripts/build-jupiter2-reference-ram-boot.py \
   --opensbi-bin "$SBI.bin" --opensbi-elf "$SBI.elf" \
