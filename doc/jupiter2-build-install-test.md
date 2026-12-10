@@ -430,11 +430,44 @@ Linuxと対応するKeystoneドライバを用意します。
 [Linuxカーネルのビルド](#linux-kernel-build)
 
 ```bash
-make opensbi JOBS=20
-SBI="$PWD/.build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic"
-OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
-VARIANT=keystone
+if make opensbi JOBS=20 KEYSTONE_SM_OPT_LEVEL="${KEYSTONE_SM_OPT_LEVEL:-2}"; then
+    SBI="$PWD/.build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic"
+    OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
+    VARIANT=keystone
+else
+    printf '%s\n' 'OpenSBIのビルドに失敗しました。第1.5節へ進む前にエラーを確認してください。' >&2
+    false
+fi
 ```
+
+このブロックではKeystone SMの最適化を既定の `-O2` から変更できます。
+サイズ優先の候補を試す場合は、同じシェルで `KEYSTONE_SM_OPT_LEVEL=s`（`-Os`）
+または `KEYSTONE_SM_OPT_LEVEL=z`（`-Oz`）を設定してから実行します。
+ルートのMakefileが `KEYSTONE_SM_OPT_LEVEL` をexportし、
+`scripts/build_keystone_sm.sh` が値を `--opt-level` としてSMのコンパイルに渡します。
+OpenSBI本体の通常ビルドは `-O2` です。
+実際のSMフラグは `.build-k3/firmware/sm-build-options.json` で確認できます。
+
+実機向けビルドでは、第1.5節が `RW offset 0x80000, runtime 0xfc000, heap 0x30000`
+で停止した例があります。実行時サイズは1 MiB以内ですが、書き込み領域が
+512 KiB境界から始まるため、自然整列したPMP領域が後半512 KiBとなり、
+16枠構成が前提とする先頭からの1 MiB領域に一致しません。
+サイズ優先の最適化でコードを縮め、リンカが書き込み開始位置を
+`0x40000` に下げられるかを試します。PMP配置と192 KiBのヒープ設定は維持します。
+[OpenSBIとKeystone SMの容量削減調査](jupiter2-firmware-size-reduction.md)
+
+Clang/LLD 19.1.7で `-Os` と `-Oz` を別出力先でビルドし、
+両方で `_fw_rw_start - _fw_start = 0x80000` を確認しました。
+このツールチェーンではSMの最適化指定だけでは境界が下がりませんでした。
+実機用FITを生成できた試行の最終フラグは、成功時のビルド記録で確認してください。
+採用するELFの書き込み開始位置は次のコマンドで確認できます。
+
+```bash
+riscv64-linux-gnu-nm -n "$SBI.elf" | grep -E ' (_fw_start|_fw_rw_start)$'
+```
+
+第1.5節だけを再試行する場合は、失敗時のログを保持したまま新しい日時の
+`OUT_RAM_BOOT` を指定します。
 
 <a id="optee-fit-build"></a>
 ### 1.5 OP-TEE入りFITを作る（1.3・1.4共通）
@@ -454,29 +487,32 @@ U-Boot本体のプロンプトに到達しました。続けて同じFITビル�
 それぞれ `--opensbi-dtb` または `--opensbi-overlay` で指定できます。
 
 ```bash
-ESOS_CONFIGURATION=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["esos_configuration"])' \
-  < hardware/jupiter2/vendor-fit.json)
-OPTEE_FIT_ARGS=(--optee-bin "$TEE_BIN")
-if [ "$VARIANT" = keystone ]; then
-    OPTEE_FIT_ARGS+=(--optee-elf "$TEE_ELF" --pico-itx-pmp16)
-fi
-if [ "${JUPITER2_MEASURED_BOOT:-1}" = 1 ]; then
-    test "$VARIANT" = keystone && grep -qx 'CFG_K3_FSBL_EVENT_LOG=y' "$OPTEE_OUT/conf.mk" || {
-        printf '%s\n' 'Measured Boot requires the Keystone variant and a matching OP-TEE Core' >&2
-        exit 1
-    }
-    OPTEE_FIT_ARGS+=(--spl-measurement-log)
-fi
-python3 scripts/build-jupiter2-reference-ram-boot.py \
-  --opensbi-bin "$SBI.bin" --opensbi-elf "$SBI.elf" \
-  --esos-itb hardware/jupiter2/vendor/esos.itb --esos-configuration "$ESOS_CONFIGURATION" \
-  "${OPTEE_FIT_ARGS[@]}" --variant "$VARIANT" --cross-compile "$CROSS_COMPILE" \
-  --jobs 20 --output "$OUT_RAM_BOOT"
+(
+    set -e
+    ESOS_CONFIGURATION=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["esos_configuration"])' \
+      < hardware/jupiter2/vendor-fit.json)
+    OPTEE_FIT_ARGS=(--optee-bin "$TEE_BIN")
+    if [ "$VARIANT" = keystone ]; then
+        OPTEE_FIT_ARGS+=(--optee-elf "$TEE_ELF" --pico-itx-pmp16)
+    fi
+    if [ "${JUPITER2_MEASURED_BOOT:-1}" = 1 ]; then
+        test "$VARIANT" = keystone && grep -qx 'CFG_K3_FSBL_EVENT_LOG=y' "$OPTEE_OUT/conf.mk" || {
+            printf '%s\n' 'Measured Boot requires the Keystone variant and a matching OP-TEE Core' >&2
+            exit 1
+        }
+        OPTEE_FIT_ARGS+=(--spl-measurement-log)
+    fi
+    python3 scripts/build-jupiter2-reference-ram-boot.py \
+      --opensbi-bin "$SBI.bin" --opensbi-elf "$SBI.elf" \
+      --esos-itb hardware/jupiter2/vendor/esos.itb --esos-configuration "$ESOS_CONFIGURATION" \
+      "${OPTEE_FIT_ARGS[@]}" --variant "$VARIANT" --cross-compile "$CROSS_COMPILE" \
+      --jobs 20 --output "$OUT_RAM_BOOT"
 
-FIT="ram-boot-$VARIANT.itb"
-dumpimage -l "$OUT_RAM_BOOT/release/images/$FIT"
-fdtget -t s "$OUT_RAM_BOOT/release/images/$FIT" /configurations/conf_11 loadables
-(cd "$OUT_RAM_BOOT/release" && sha256sum -c records/FSBL.bin.sha256 "records/$FIT.sha256")
+    FIT="ram-boot-$VARIANT.itb"
+    dumpimage -l "$OUT_RAM_BOOT/release/images/$FIT"
+    fdtget -t s "$OUT_RAM_BOOT/release/images/$FIT" /configurations/conf_11 loadables
+    (cd "$OUT_RAM_BOOT/release" && sha256sum -c records/FSBL.bin.sha256 "records/$FIT.sha256")
+)
 ```
 
 一覧に `optee` があり、Coreのロード・エントリアドレスが `0x171000000` で
