@@ -128,7 +128,7 @@ PMPの16/32個混在は[対応計画と結果](doc/jupiter2-heterogeneous-pmp-pl
 同じ `INFO_DIR` の下に区画情報・元OpenSBI・起動設定を保存します。
 バックアップのハッシュを記録し、対応する復旧方法と販売元FSBL/U-Bootの入手元も確認します。
 
-通常bundleを作る場合は、既存の [容量確認スクリプト](scripts/check-jupiter2-install-capacity.py)
+NOR用FITを同梱するbundleを作る場合は、既存の [容量確認スクリプト](scripts/check-jupiter2-install-capacity.py)
 を実機にコピーし、同じ端末で実行します。このスクリプトはsysfsから
 `opensbi` 区画のデバイス名、NOR容量、消去単位を取得し、bundle作成で使う
 `capacity_bytes` をJSONに出力します。
@@ -389,9 +389,27 @@ OP-TEEのみをビルドする場合は、手順1の前に `export JUPITER2_MEAS
    第4.1節の転送作業で、このtarとSHA-256ファイルをUSB転送用の開発PCにコピーします。
    実機には、第4.4節で展開済みのFSBLとFITをUSBで転送します。
 
-### 3.8 Linux配布用の通常bundleを作る
+### 3.8 USB RAM起動で使うLinux配布bundleを作る
 
-開発PCで[第2章「NOR導入用のbundle」](doc/jupiter2-build-install-test.md#nor-bundle)に従い、対象実機のNOR区画容量を設定して通常bundleを作ります。成果物は3.9節を参照してください。
+USB RAM起動でMeasured Bootを実機確認する場合は、第3.7節で用意した
+`FSBL.bin` と `ram-boot-keystone.itb` を使います。
+実機のストレージに配置するLinux Image、カーネル設定、モジュール、
+Keystoneドライバー、アプリは、以下の手順でLinux配布bundleにまとめます。
+開発PCのリポジトリルートで実行します。
+
+```bash
+OUT_NOR_BUNDLE="$PWD/work/jupiter2-release-$(date +%Y%m%d-%H%M%S)"
+python3 scripts/build-jupiter2-install-image.py --linux-only --output "$OUT_NOR_BUNDLE"
+```
+
+成果物は `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` です。
+後続手順でも同じ変数名で出力先を参照します。`--linux-only` ではNOR区画容量の指定は不要です。
+fTPM TA・`tee-supplicant`、Linux用DTBを含む転送物は第3.9節を確認し、
+第4.1節から実機への配置、第4.4節でUSB RAM起動に進みます。
+
+NORへ書き込んで起動する場合は、対象実機の区画容量を使う既存の手順を参照してください。
+[実機用ビルド手順の第2章「NOR導入用のbundle」](doc/jupiter2-build-install-test.md#nor-bundle) ·
+[実機スタック導入手順の第8章「ブートイメージの導入」](doc/milkv-jupiter2-stack-install.md#8-ブートイメージの導入)
 
 ### 3.9 実機用イメージのまとめ
 

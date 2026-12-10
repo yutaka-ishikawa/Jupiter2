@@ -13,10 +13,14 @@ done
 ((missing == 0)) || exit 2
 python3 -c 'import sys; assert sys.version_info >= (3, 11), "Python 3.11 or newer required"'
 bash "$bundle/tools/verify.sh"
-python3 "$bundle/tools/check-capacity.py" --image "$bundle/firmware/fw_dynamic.itb"
+if [[ -f "$bundle/bundle-kind.txt" && $(cat "$bundle/bundle-kind.txt") == linux-only ]]; then
+    echo 'Linux-only bundle. NOR capacity check skipped.'
+else
+    python3 "$bundle/tools/check-capacity.py" --image "$bundle/firmware/fw_dynamic.itb"
+    command -v flashcp >/dev/null || echo 'NOTE: NOR programming separately requires native mtd-utils (flashcp).'
+fi
 printf '\nOS release and filesystem space:\n'
 uname -r
 df -h /boot /lib/modules /opt
 command -v update-initramfs >/dev/null || echo 'NOTE: prepare initramfs with your OS tools.'
-command -v flashcp >/dev/null || echo 'NOTE: NOR programming separately requires native mtd-utils (flashcp).'
 echo 'Preflight checks completed; boot source, load addresses, PMP and compatibility still require review.'

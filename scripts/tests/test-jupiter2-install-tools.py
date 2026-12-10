@@ -94,13 +94,9 @@ class InstallToolsTest(unittest.TestCase):
         self.assertFalse(bad.exists())
         self.assertFalse(list(self.work.glob('.jupiter2-image-*')))
 
-    @unittest.skipUnless(all(shutil.which(t) for t in ('mkimage', 'dumpimage', 'dtc')),
-                         'real u-boot-tools and dtc required')
-    def test_full_bundle_matching_and_mismatch(self):
+    def linux_fixtures(self):
         k3, ks = self.work / 'k3', self.work / 'ks'
         fixtures = {
-            k3 / 'firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic.bin': b'payload',
-            k3 / 'firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic.elf': b'elf',
             k3 / 'linux/include/config/kernel.release': b'6.18-test\n',
             k3 / 'linux/Module.symvers': b'symbols',
             k3 / 'linux/.config': b'config',
@@ -116,6 +112,32 @@ class InstallToolsTest(unittest.TestCase):
             p.write_bytes(data)
         import hashlib
         (ks / 'guest-overlay.kernel.sha256').write_text(hashlib.sha256(b'kernel').hexdigest())
+        return k3, ks
+
+    def test_linux_only_bundle(self):
+        k3, ks = self.linux_fixtures()
+        out = self.work / 'linux-only'
+        self.invoke(BUILD, '--linux-only', '--k3-build-dir', k3,
+                    '--keystone-build-dir', ks, '--output', out)
+        subprocess.run(['bash', 'tools/verify.sh'], cwd=out / 'bundle',
+                       check=True, capture_output=True)
+        with tarfile.open(out / 'bundle.tar.gz') as archive:
+            names = archive.getnames()
+            self.assertFalse(any(name.startswith('bundle/firmware') for name in names))
+            for name in ('linux/Image', 'linux/config', 'apps/hello.ke', 'apps/hello-native.ke',
+                         'modules/6.18-test/kernel/example.ko',
+                         'modules/6.18-test/extra/keystone-driver.ko'):
+                self.assertIn(f'bundle/{name}', names)
+            self.assertEqual(archive.extractfile('bundle/bundle-kind.txt').read(), b'linux-only\n')
+
+    @unittest.skipUnless(all(shutil.which(t) for t in ('mkimage', 'dumpimage', 'dtc')),
+                         'real u-boot-tools and dtc required')
+    def test_full_bundle_matching_and_mismatch(self):
+        k3, ks = self.linux_fixtures()
+        firmware = k3 / 'firmware/build-opensbi-k3-keystone/platform/generic/firmware'
+        firmware.mkdir(parents=True)
+        (firmware / 'fw_dynamic.bin').write_bytes(b'payload')
+        (firmware / 'fw_dynamic.elf').write_bytes(b'elf')
         args = ['--capacity-bytes', '393216', '--k3-build-dir', k3, '--keystone-build-dir', ks]
         out = self.work / 'full'
         self.invoke(BUILD, *args, '--output', out)

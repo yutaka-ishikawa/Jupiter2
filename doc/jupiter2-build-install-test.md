@@ -529,10 +529,9 @@ FSBL・FIT・Linux用DTBの生成とハッシュ照合をホストで確認し�
 
 **配置前に開発PCで用意するもの**
 
-- **Keystone入り（OP-TEE同梱を含む）**。ここでいったん[第2章](#nor-bundle)へ進み、
+- **Keystone入り（OP-TEE同梱を含む）**。ここでいったん[Linux配布bundleの作成](../README.md#38-usb-ram起動で使うlinux配布bundleを作る)へ進み、
   第1章で用意したLinuxとKeystoneドライバを含む通常bundle
   （`$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256`）を作ります。
-  第2章では通常bundleの出力先を `OUT_NOR_BUNDLE` に設定します。
   [実機スタック導入手順の第4節](milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査)で
   実機へ転送・展開し、第6節でImageとモジュールを配置してから、この節のUSB RAM起動へ進みます。
 - **USB RAM起動**。第1.1節または第1.5節で生成したFSBLと統合FITを使います。

@@ -34,8 +34,8 @@ Pico-ITXの16枠同梱構成は、実機用FITとLinux用DTBの生成を開発PC
 
 ## 3. 開発ホストで候補をビルドする
 
-開発PCでの依存ツール導入、Linux・OpenSBIのビルド、NOR用bundleの作成は
-実機用ビルド手順書に従う。通常bundleの成果物は`$OUT_NOR_BUNDLE/bundle.tar.gz`と
+開発PCでLinuxとOpenSBIをビルドし、起動方式に合う配布bundleを作成する。
+通常bundleの成果物は`$OUT_NOR_BUNDLE/bundle.tar.gz`と
 `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256`。
 [Linuxカーネルのビルド](jupiter2-build-install-test.md#linux-kernel-build) ·
 [NOR導入用bundleの作成](jupiter2-build-install-test.md#nor-bundle)
@@ -51,8 +51,11 @@ fTPMを使う場合は、実機用Linuxをビルドした後、対象CoreのTA�
 <a id="4-容量確認とインストールイメージ作成"></a>
 ## 4. bundleの転送と事前検査
 
-開発PCで[実機用ビルド手順の第2章](jupiter2-build-install-test.md#nor-bundle)を実行し、
-Linux Image・モジュール・Keystoneアプリを含む通常bundleを作成する。
+開発PCでLinux Image・モジュール・Keystoneドライバー・アプリを含む通常bundleを作成する。
+USB RAM起動で使うLinux配布bundleは `--linux-only` で作成する。NOR用FITを同梱する場合は
+対象実機の区画容量を指定する。
+[READMEの第3.8節](../README.md#38-usb-ram起動で使うlinux配布bundleを作る) ·
+[実機用ビルド手順の第2章](jupiter2-build-install-test.md#nor-bundle)
 生成先は開発PCの `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256`。
 USB RAM起動用の `ram-boot-bundle.tar.gz` はFSBLと統合FITの転送に使う。
 通常bundleの2ファイルを実機へコピーする。
@@ -92,7 +95,7 @@ Bianbuでinitrdを作る場合は`initramfs-tools`も用意する。NOR書き込
 | 確認に使うファイル | 内容 |
 | --- | --- |
 | `kernelrelease.txt` | 同梱Imageとモジュールのリリース |
-| `firmware/fw_dynamic.itb`、`capacity.json` | NOR用FITと作成時の容量検査 |
+| `firmware/fw_dynamic.itb`、`capacity.json` | NOR用FITを同梱する場合のFITと容量検査記録 |
 | `SHA256SUMS` | 展開後のファイルのハッシュ |
 | `source-commit.txt`、`source-local.patch`、`source-untracked.txt` | 作成時のコミット、追跡済みファイルの差分、未追跡ファイルのパス |
 | `tools/`、`docs/` | 実機用スクリプトと手順書 |
