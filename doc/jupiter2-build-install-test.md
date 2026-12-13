@@ -430,7 +430,9 @@ Linuxと対応するKeystoneドライバを用意します。
 [Linuxカーネルのビルド](#linux-kernel-build)
 
 ```bash
-if make opensbi JOBS=20 KEYSTONE_SM_OPT_LEVEL="${KEYSTONE_SM_OPT_LEVEL:-2}"; then
+KEYSTONE_SM_OPT_LEVEL=s  # Keystone SMを -Os でビルド
+
+if make opensbi JOBS=20 KEYSTONE_SM_OPT_LEVEL="$KEYSTONE_SM_OPT_LEVEL"; then
     SBI="$PWD/.build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic"
     OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
     VARIANT=keystone
@@ -440,9 +442,9 @@ else
 fi
 ```
 
-このブロックではKeystone SMの最適化を既定の `-O2` から変更できます。
-サイズ優先の候補を試す場合は、同じシェルで `KEYSTONE_SM_OPT_LEVEL=s`（`-Os`）
-または `KEYSTONE_SM_OPT_LEVEL=z`（`-Oz`）を設定してから実行します。
+このブロックではKeystone SMを `-Os` でビルドします。
+`-Oz` を試す場合は、先頭行の `KEYSTONE_SM_OPT_LEVEL=s` を
+`KEYSTONE_SM_OPT_LEVEL=z` に変更してから実行します。
 ルートのMakefileが `KEYSTONE_SM_OPT_LEVEL` をexportし、
 `scripts/build_keystone_sm.sh` が値を `--opt-level` としてSMのコンパイルに渡します。
 OpenSBI本体の通常ビルドは `-O2` です。

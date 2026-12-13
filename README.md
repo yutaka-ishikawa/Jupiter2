@@ -369,8 +369,8 @@ OP-TEEのみをビルドする場合は、手順1の前に `export JUPITER2_MEAS
 
    Jupiter2実機向けの評価用OP-TEE Core `tee.bin` と、fTPM TAのビルドに使うRV64 dev kitを作ります。
 
-   - **OP-TEEのみ**：[1.2](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) → [1.3](doc/jupiter2-build-install-test.md#13-op-teeのみ) → [1.5](doc/jupiter2-build-install-test.md#optee-fit-build)
    - **Keystone＋OP-TEE（標準構成）**：[1.2](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) → [1.4](doc/jupiter2-build-install-test.md#14-keystoneとop-teeを同梱する) → [1.5](doc/jupiter2-build-install-test.md#optee-fit-build)
+   - **OP-TEEのみ**：[1.2](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) → [1.3](doc/jupiter2-build-install-test.md#13-op-teeのみ) → [1.5](doc/jupiter2-build-install-test.md#optee-fit-build)
 
    第1.5節では、選んだ構成の同梱FIT、対応する `FSBL.bin`、`microsoft,ftpm` 入りのLinux用DTBを生成します。
    標準構成のFITは `ram-boot-keystone.itb`、Linux用DTBは `k3-pico-itx-keystone-optee.dtb` です。
