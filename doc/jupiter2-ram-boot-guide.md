@@ -8,7 +8,7 @@
 <a id="ram-boot-start"></a>
 ## 起動手順の開始位置
 
-[READMEの第4.4節](../README.md#44-同梱fitでbianbuをusb-ram起動する)から来た場合は、
+[READMEの第4.1節](../README.md#41-同梱fitでbianbuをusb-ram起動する)から来た場合は、
 UARTとUSB DRD Type-Cを接続したPCで、設定済みの `REL` を引き継ぎます。
 別PC構成では照合・展開済みの `release/`、ビルド用PCから直接転送する場合は `$OUT_RAM_BOOT/release/` です。
 別のシェルで続ける場合は、`REL` に該当する `release/` の絶対パスを設定します。
@@ -128,7 +128,8 @@ UARTに書込み表示があれば、その操作も記録する。
 ## 4. UFSと起動ファイルを確認する（UART）
 
 第2〜3節のUSB転送が完了し、UARTにU-Bootの `=>` が表示されたら進みます。
-標準のKeystone＋OP-TEE構成では、READMEの第4.2〜4.3節で配置したLinux Image、fTPM・IMA用initrd、同梱FITに対応するLinux用DTBを確認します。
+標準のKeystone＋OP-TEE構成では、実機導入ガイドに従って配置したLinux Image、fTPM・IMA用initrd、同梱FITに対応するLinux用DTBを確認します。
+[実機導入ガイド](jupiter2-hardware-install.md#4-initramfsの設定と起動ファイルの配置)
 
 以下は**UART端末のU-Bootプロンプト（=>）**へ直接入力する。
 開発PCのBashでは実行しない。
@@ -165,7 +166,7 @@ Image・initrd・DTBがそろっていれば第5節へ進む。足りない場�
 以下は**UART端末のU-Bootプロンプト（=>）**へ直接入力する、今回の実機の例。
 PCでコマンド生成スクリプトを実行する必要はない。
 起動したFITの構成に合わせて、**5.1と5.2のどちらか一方だけ**を実行し、その後で5.3へ進む。
-READMEの4.4節から進んでいる場合は、標準構成の5.1を使う。
+READMEの4.1節から進んでいる場合は、標準構成の5.1を使う。
 
 ### 5.1 Keystone＋OP-TEE＋fTPM＋IMA（標準構成）
 

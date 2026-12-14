@@ -386,8 +386,8 @@ OP-TEEのみをビルドする場合は、手順1の前に `export JUPITER2_MEAS
 
    別の開発PCからUSB転送する場合は、第1.5節で作ったFSBLとFITを `ram-boot-bundle.tar.gz` にまとめます。
    ここではリンク先の最初のbundle作成用スクリプトだけを実行してください。
-   第4.4節の転送作業で、このtarとSHA-256ファイルをUSB転送用の開発PCにコピーします。
-   実機には、第4.4節で展開済みのFSBLとFITをUSBで転送します。
+   第4.1節の転送作業で、このtarとSHA-256ファイルをUSB転送用の開発PCにコピーします。
+   実機には、第4.1節で展開済みのFSBLとFITをUSBで転送します。
 
 ### 3.8 USB RAM起動で使うLinux配布bundleを作る
 
@@ -405,7 +405,7 @@ python3 scripts/build-jupiter2-install-image.py --linux-only --output "$OUT_NOR_
 成果物は `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` です。
 後続手順でも同じ変数名で出力先を参照します。`--linux-only` ではNOR区画容量の指定は不要です。
 fTPM TA・`tee-supplicant`、Linux用DTBを含む転送物は第3.9節を確認し、
-実機への配置は導入ガイドに従い、第4.4節でUSB RAM起動に進みます。
+実機への配置は導入ガイドに従い、第4.1節でUSB RAM起動に進みます。
 [Jupiter2 実機へのインストール](doc/jupiter2-hardware-install.md)
 
 NORへ書き込んで起動する場合は、対象実機の区画容量を使う既存の手順を参照してください。
@@ -422,8 +422,8 @@ NORへ書き込んで起動する場合は、対象実機の区画容量を使�
 | `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` | 3.8節で作成。Linux Image、対応モジュール、Keystoneドライバー、アプリの配布用。導入ガイド第1節で実機へ転送し、第3〜4節で配置します。 |
 | `.build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar` | 3.7節の手順2で作成。fTPM TAと `tee-supplicant` を収録。導入ガイド第1節で実機の `$HOME/deploy/tmp/` に転送し、第2・4節でinitrdに組み込みます。 |
 | `$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb` | 3.7節の手順1で生成。`microsoft,ftpm` 入りのLinux用DTB。導入ガイド第1節で実機へ転送し、第4節で配置します。 |
-| `$OUT_RAM_BOOT/release/images/FSBL.bin` と `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb` | 3.7節の手順1で生成。USB RAM起動用のFSBLと統合FIT。4.4節でUSB転送用の開発PCから同じビルドの2ファイルを対で実機へ転送します。 |
-| `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` と `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | 別の開発PCからUSB転送する場合に3.7節の手順3で作成。4.4節でUSB転送用の開発PCへコピー・展開し、FSBLとFITを使います。 |
+| `$OUT_RAM_BOOT/release/images/FSBL.bin` と `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb` | 3.7節の手順1で生成。USB RAM起動用のFSBLと統合FIT。4.1節でUSB転送用の開発PCから同じビルドの2ファイルを対で実機へ転送します。 |
+| `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` と `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | 別の開発PCからUSB転送する場合に3.7節の手順3で作成。4.1節でUSB転送用の開発PCへコピー・展開し、FSBLとFITを使います。 |
 
 開発PCのリポジトリルートで、ビルド時に設定した出力先を使ってファイルの存在を確認します。
 別の開発PCからUSB転送する場合は、`OUT_RAM_BUNDLE` に第3.7節の手順3で使った出力先も設定します。
@@ -450,7 +450,8 @@ NORへ書き込んで起動する場合は、対象実機の区画容量を使�
 )
 ```
 
-fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを揃えた後、第4.3節でJupiter2実機上に生成します。
+fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを揃えた後、導入ガイド第4節に従ってJupiter2実機上で生成します。
+[initramfsの設定と起動ファイルの配置](doc/jupiter2-hardware-install.md#4-initramfsの設定と起動ファイルの配置)
 
 <a id="measured-boot"></a>
 ### 3.10 Measured Bootのビルド設定
@@ -475,16 +476,10 @@ fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを�
 
 フェーズ1のバックアップを開発PCにも保存済みであることを確認し、
 第3.9節の成果物を使って配置します。手順は次の導入ガイドに従い、
-実機への配置が完了したら第4.4節のUSB RAM起動へ進みます。
+実機への配置が完了したら第4.1節のUSB RAM起動へ進みます。
 [Jupiter2 実機へのインストール](doc/jupiter2-hardware-install.md)
 
-### 4.3 早期fTPM登録用のinitrdとLinux用DTBを配置する
-
-実機でImage・カーネル設定・Linux用DTBを配置し、fTPM・IMA用initrdを生成します。
-起動ファイルの容量確認と退避も同じ手順で行います。
-[導入ガイド第4節「initramfsの設定と起動ファイルの配置」](doc/jupiter2-hardware-install.md#4-initramfsの設定と起動ファイルの配置)
-
-### 4.4 同梱FITでBianbuをUSB RAM起動する
+### 4.1 同梱FITでBianbuをUSB RAM起動する
 
 Jupiter2のUARTと **USB DRD Type-Cポート** をUSB転送用PCに接続します。DRDはDual-Role Dataの略です。
 この手順ではType-CポートをUSBデバイス側として使い、データケーブル経由でBootROMのFDLとSPLのfastbootに接続します。
@@ -511,8 +506,8 @@ UARTのU-Bootで新しいLinux Image、早期登録用initrd、同梱FITに対�
 標準名のOP-TEE用DTBを指定した起動コマンド生成ツールは、この引数を既定で付加します。
 [USB RAM起動ガイドの開始位置](doc/jupiter2-ram-boot-guide.md#ram-boot-start)
 
-<a id="45-linux-imaとftpmの連携を確認する"></a>
-### 4.5 起動後の最初の試験：PCRとLinux IMAを確認する
+<a id="boot-pcr-ima-check"></a>
+### 4.2 起動後の最初の試験：PCRとLinux IMAを確認する
 
 USB RAM起動後、Keystoneサンプルを実行する前に、Jupiter2実機のLinuxで確認します。
 
@@ -534,7 +529,7 @@ sudo head -n 10 /sys/kernel/security/ima/ascii_runtime_measurements
 [測定対象とPCR割り当て](doc/jupiter2-linux-measured-boot.md) ·
 [実機での起動と連携確認](doc/jupiter2-build-install-test.md#linux-imaとftpmの連携を確認する)
 
-### 4.6 Keystone sampleを実行する
+### 4.3 Keystone sampleを実行する
 
 実機Linuxでkernel release、オンラインCPU、対応driverと`/dev/keystone_enclave`を確認し、
 [Keystoneアプリ試験手順](doc/jupiter2-keystone-app-test.md)の直接コマンドでhello二種を一つずつ実行します。
@@ -549,14 +544,14 @@ sudo head -n 10 /sys/kernel/security/ima/ascii_runtime_measurements
 失敗した場合はUARTとdmesgを保存し、[不具合台帳](doc/keystone-bug-report.md)と照合します。
 UTM読み取りの終了139については[KSB-073の修正・試験結果](doc/jupiter2-utm-host-access-issue.md)を参照してください。
 
-### 4.7 KeystoneのみをNORへ導入する場合
+### 4.4 KeystoneのみをNORへ導入する場合
 
 Keystoneのみの構成を採用し、RAM起動とsample試験の成功後に永続導入する場合の手順です。
 実機の容量・バックアップ・最終ITBのhashを再確認し、
 [導入手順第8章](doc/milkv-jupiter2-stack-install.md#8-ブートイメージの導入)の書き込み・読み戻し・再起動確認へ進みます。
 RAM起動用の統合FITを、そのままNORのOpenSBI区画へ書く手順ではありません。
 
-### 4.8 各段階のrollbackとFDLリカバリー
+### 4.5 各段階のrollbackとFDLリカバリー
 
 試験起動が失敗した場合は、元のファームウェアとkernel/initrd/DTB・起動設定で起動します。
 NOR更新後に失敗した場合は、実機外にも保存した元OpenSBIのバックアップを使って復旧します。

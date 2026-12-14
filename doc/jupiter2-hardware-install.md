@@ -88,7 +88,7 @@ BUNDLE="$BUNDLE_DIR/bundle"
 )
 ```
 
-第4.6節の試験で使うKeystoneサンプルも同じbundleから配置します。
+README第4.3節の試験で使うKeystoneサンプルも同じbundleから配置します。
 
 ```bash
 (
@@ -101,7 +101,7 @@ BUNDLE="$BUNDLE_DIR/bundle"
 )
 ```
 
-[README第4.6節「Keystone sampleを実行する」](../README.md#46-keystone-sampleを実行する)
+[README第4.3節「Keystone sampleを実行する」](../README.md#43-keystone-sampleを実行する)
 
 ## 4. initramfsの設定と起動ファイルの配置
 
