@@ -38,4 +38,4 @@ Boot HART ISA Extensions    : smaia,smstateen,sscofpmf,zicntr,zihpm,zicboz,zicbo
 TP7[SM-TRACE] hart=1 sbi.enter a=2002 b=0x10220016e
 ```
 
-Linuxを含む再実行手順・未確認範囲は [共存文書](../../../doc/keystone-sstc-coexistence.md) を参照。
+Linuxを含む再実行手順・未確認範囲は [共存文書](../../../doc/ja/keystone-sstc-coexistence.md) を参照。

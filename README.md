@@ -1,63 +1,72 @@
-# Milk-V Jupiter2 / SpacemiT K3 実機ビルド・導入ガイド
+**English** | [日本語](README-ja.md)
 
-Jupiter2実機向けの標準構成は **Keystone＋OP-TEE＋fTPM＋Linux IMA** です。
-Keystone SMとOP-TEE Coreを統合FITに含め、BianbuのinitramfsでIMA初期化前にfTPMを登録します。
+# Milk-V Jupiter2 / SpacemiT K3 hardware build and deployment guide
 
-この手順でいう **「早期fTPM登録」** は、毎回のLinux起動で **IMAの初期化より前に**
-fTPMを登録することです。initrdから `tee-supplicant` を起動し、LinuxのfTPMドライバーを
-読み込むと、OP-TEE CoreがfTPM TAをロードします。この処理を含むinitrdを
-標準構成の起動に継続して使います。
+The standard hardware configuration uses **Keystone, OP-TEE, fTPM, and Linux IMA**.
+The combined FIT contains Keystone SM and OP-TEE Core. The Bianbu initramfs
+registers the fTPM before IMA initializes.
 
-## 目次
+**Early fTPM registration** takes place on every Linux boot with this configuration.
+The initrd starts `tee-supplicant` and loads the Linux fTPM driver, which causes
+OP-TEE Core to load the fTPM TA. Use this initrd for the standard configuration.
 
-1. [目的と全体の作業順序](#overview)
-2. [フェーズ1：実機情報の取得とバックアップ](#phase-info)
-3. [フェーズ2：開発PCでのビルド](#phase-build)
-4. [フェーズ3：実機への配置と起動確認](#phase-deploy)
-5. [個別修正後の再ビルド・再配置](#rebuild)
-6. [既知の制約・不具合・検証状況](#status)
-7. [詳細ドキュメント一覧](#documents)
+## Contents
+
+1. [Overview and workflow](#overview)
+2. [Phase 1: Collect hardware information and back up the board](#phase-info)
+3. [Phase 2: Build on the development PC](#phase-build)
+4. [Phase 3: Deploy and verify on the board](#phase-deploy)
+5. [Rebuild and redeploy individual components](#rebuild)
+6. [Known limitations, issues, and verification status](#status)
+7. [Detailed documentation](#documents)
 
 <a id="overview"></a>
-## 1. 目的と全体の作業順序
+<a id="1-目的と全体の作業順序"></a>
 
-| フェーズ | 作業場所 | 完了時にそろうもの |
+## 1. Overview and workflow
+
+| Phase | Where to work | Outputs and checks |
 | --- | --- | --- |
-| 1. 実機情報の取得 | 実機Linux・UART、保存先は開発PC | CPU/OS/DTB/起動設定/区画情報、元の起動環境のバックアップ |
-| 2. ビルドと試験 | 開発PC、QEMUのLinux guest | 同梱FIT・Linux用DTB・通常bundle・fTPM TAとsupplicant |
-| 3. deployと確認 | 開発PC、UARTのU-Boot、実機Linux | 同梱FITでのBianbu起動、Keystone・fTPM・IMA PCR 10の確認 |
+| 1. Collect hardware information | Board Linux and UART. Save the results on the development PC. | CPU, OS, DTB, boot settings, partition information, and backups of the original boot environment. |
+| 2. Build and test | Development PC and QEMU Linux guest | Combined FIT, Linux DTB, Linux distribution bundle, fTPM TA, and `tee-supplicant`. |
+| 3. Deploy and verify | Development PC, U-Boot over UART, and board Linux | Bianbu boot with the combined FIT, followed by Keystone, fTPM, and IMA PCR 10 checks. |
 
-実機への導入順は **採取・バックアップ → 開発PCでビルド → Linux側のファイルを配置しinitrdを生成
-→ 同梱FITをUSB RAM起動 → KeystoneとIMA＋fTPMを確認** です。
-この経路ではSPI NORの書き込みは不要です。
+Collect and back up hardware information, build on the development PC,
+deploy the Linux files and generate the initrd, then USB RAM-boot the
+combined FIT and verify Keystone, IMA, and fTPM. This workflow leaves
+SPI NOR untouched.
 
-同じ「install」でも、対象が異なります。
-
-| 操作 | 対象・役割 |
+| Operation | Purpose |
 | --- | --- |
-| 開発PCの`make install` | ビルド済み成果物を`install/keystone/`へ配置し、QEMU用rootfsを作成・更新 |
-| 実機の`sudo bash tools/install-linux.sh` | bundleから実機のLinux Image・modules・driver・hello二種を追加配置 |
-| UARTでの一時起動 | RAM上の設定で起動確認。起動設定ファイルやNORの更新とは別工程 |
-| 実機でのNOR書き込み | 確認済みの最終ITBをOpenSBI区画へ書き込む工程 |
+| `make install` on the development PC | Stages existing build outputs under `install/keystone/` and creates or updates the QEMU root filesystem. |
+| `sudo bash tools/install-linux.sh` on the board | Deploys the bundle's Linux Image, modules, driver, and two hello applications. |
+| Temporary boot through UART | Tests the boot configuration in RAM. Persistent boot settings and NOR are managed separately. |
+| NOR programming on the board | Writes the verified final ITB to the OpenSBI partition. |
 
-ソースは`qemu/`、`opensbi/`、`keystone/`、`linux-k3/`、アプリは`samples/`にあります。
-`patches/`には取込み・移植用パッチを保持しています。
+Source trees are under `qemu/`, `opensbi/`, `keystone/`, and `linux-k3/`.
+Applications are under `samples/`, and integration patches are under `patches/`.
 
 <a id="phase-info"></a>
-## 2. フェーズ1：実機情報の取得とバックアップ
+<a id="2-フェーズ1実機情報の取得とバックアップ"></a>
 
-### 2.1 UART接続と開発PC側の準備
+## 2. Phase 1: Collect hardware information and back up the board
 
-配線、電圧、PCのシリアル端末、通信設定、U-Bootへの入力方法は
-[UART接続手順](doc/milkv-jupiter2-uart.md)を参照してください。
-PCの操作ターミナルとUART端末を分け、電源投入からのUARTログを保存します。
+<a id="21-uart接続と開発pc側の準備"></a>
 
-### 2.2 導入前の実機情報を採取
+### 2.1 Connect UART and prepare the development PC
 
-比較・導入の対象となるLinuxを実機で起動し、変更を加える前に実行します。
-同じ端末で2.3まで進め、同じ `INFO_DIR` を使います。
-Linux側の情報は下のコマンドで一括採取します。NOR区画容量の取得には、
-2.3節の既存スクリプトを使います。
+Use a separate UART session and command terminal on the development PC.
+Capture the UART log from power-on. See the wiring, voltage, terminal
+settings, and U-Boot input instructions. [UART connection guide](doc/en/milkv-jupiter2-uart.md)
+
+<a id="22-導入前の実機情報を採取"></a>
+
+### 2.2 Collect information before deployment
+
+Boot the Linux installation you intend to compare or update and run the
+following commands on the board before making changes. Continue in the
+same shell through section 2.3 using the same `INFO_DIR`. Section 2.3
+collects the NOR partition capacity.
 
 ```bash
 set -e
@@ -101,54 +110,65 @@ else
 fi
 ```
 
-採取ファイルは以下の用途で使います。
-
-| ファイル | 採取する情報 |
+| Captured files | Recorded information |
 | --- | --- |
-| `captured-at.txt`、`uname.txt` | 採取日時、実行中のLinuxの版 |
-| `lscpu.txt`、`cpuinfo.txt`、`cpu-online.txt` | CPU構成、各CPUの情報、オンラインCPUの範囲 |
-| `meminfo.txt`、`iomem.txt`、`dmesg.txt` | Linuxから見えるRAM容量、物理メモリ配置、カーネルログ |
-| `running.dtb` | 実機Linuxに渡されたFDTの原本。原本がない場合は再構成版を `running-reconstructed.dtb` として保存 |
-| `lsblk.txt`、`findmnt.txt`、`root-mount.txt`、`boot-mount.txt` | ストレージ、全マウント、`/` と `/boot` を含むファイルシステム |
-| `partitions.txt` | Linuxのデバイスパス、PARTUUID、区画ラベル、マウント先 |
-| `cmdline.txt`、`proc-mtd.txt`、`env_k3.txt` | Linux起動引数、MTD区画、使用中の起動設定（存在する場合） |
-GRUBやextlinuxを使用している場合は、[導入手順の第5章](doc/milkv-jupiter2-stack-install.md#5-実機の現状記録とバックアップ)
-に従って使用中の設定もこのディレクトリに保存します。起動媒体、
-ボード型番、ファームウェアの版、選択したDTB名も `capture-notes.txt` に追記します。
+| `captured-at.txt`, `uname.txt` | Capture time and running Linux release |
+| `lscpu.txt`, `cpuinfo.txt`, `cpu-online.txt` | CPU topology, per-CPU information, and online CPU range |
+| `meminfo.txt`, `iomem.txt`, `dmesg.txt` | RAM visible to Linux, physical memory map, and kernel log |
+| `running.dtb` | Original FDT passed to Linux, or `running-reconstructed.dtb` when reconstructed from sysfs |
+| `lsblk.txt`, `findmnt.txt`, `root-mount.txt`, `boot-mount.txt` | Storage and filesystem mounts, including `/` and `/boot` |
+| `partitions.txt` | Linux device paths, PARTUUIDs, partition labels, and mount points |
+| `cmdline.txt`, `proc-mtd.txt`, `env_k3.txt` | Linux command line, MTD partitions, and active boot configuration where available |
 
-Jupiter2はX100とA100の混成です。CPUの種類やLinuxのonline数だけでPMPの能力を推定せず、
-ファームウェアのHart別ログも確認します。既知の構成は[実機調査](hardware/jupiter2/jupiter2-hardware-compatibility.md)、
-PMPの16/32個混在は[対応計画と結果](doc/jupiter2-heterogeneous-pmp-plan.md)を参照してください。
+If you use GRUB or extlinux, back up its active configuration in this
+directory as well. Record the boot medium, board model, firmware version,
+and selected DTB in `capture-notes.txt`.
+[Back up the running configuration](doc/en/milkv-jupiter2-stack-install.md#5-実機の現状記録とバックアップ)
+
+Jupiter2 combines X100 and A100 cores. Confirm PMP capabilities in the
+per-hart firmware logs alongside the CPU type and online CPU count.
+[Hardware survey](hardware/jupiter2/jupiter2-hardware-compatibility.md) ·
+[Mixed 16/32-entry PMP implementation and tests](doc/en/jupiter2-heterogeneous-pmp-plan.md)
 
 <a id="capture-nor"></a>
-### 2.3 NOR区画容量の確認とファームウェアのバックアップ
+<a id="23-nor区画容量の確認とファームウェアのバックアップ"></a>
 
-[OpenSBI区画のバックアップ](doc/milkv-jupiter2-opensbi-replacement.md#capture-opensbi-partition)と
-[Linux起動設定のバックアップ](doc/milkv-jupiter2-stack-install.md#5-実機の現状記録とバックアップ)に従い、
-同じ `INFO_DIR` の下に区画情報・元OpenSBI・起動設定を保存します。
-バックアップのハッシュを記録し、対応する復旧方法と販売元FSBL/U-Bootの入手元も確認します。
+### 2.3 Check NOR capacity and back up firmware
 
-NOR用FITを同梱するbundleを作る場合は、既存の [容量確認スクリプト](scripts/check-jupiter2-install-capacity.py)
-を実機にコピーし、同じ端末で実行します。このスクリプトはsysfsから
-`opensbi` 区画のデバイス名、NOR容量、消去単位を取得し、bundle作成で使う
-`capacity_bytes` をJSONに出力します。
+Save partition information, the original OpenSBI image, and boot settings
+under the same `INFO_DIR`. Record backup hashes and verify how to recover
+the board and where to obtain the matching vendor FSBL and U-Boot.
+[Back up the OpenSBI partition](doc/en/milkv-jupiter2-opensbi-replacement.md#capture-opensbi-partition) ·
+[Back up the Linux boot configuration](doc/en/milkv-jupiter2-stack-install.md#5-実機の現状記録とバックアップ)
+
+When creating a bundle containing a NOR FIT, copy the capacity-check
+script to the board and run it in the same shell. It reads the OpenSBI
+partition device name, capacity, and erase size from sysfs and writes
+`capacity_bytes` to JSON for bundle creation.
+[Capacity-check script](scripts/check-jupiter2-install-capacity.py)
 
 ```bash
 python3 scripts/check-jupiter2-install-capacity.py --json > "$INFO_DIR/jupiter2-nor-capacity.json"
 ```
 
-今回の実測では`mtd5`の`opensbi`が`0x60000`＝393216 bytes（384 KiB）です。
-番号や容量は実機の`/proc/mtd`で再確認してください。
-詳しい読取り調査は[SPI NOR調査](doc/jupiter2-spi-nor-inspection.md)を参照してください。
+On the measured board, the `opensbi` partition was `mtd5` with a capacity
+of `0x60000` bytes (393,216 bytes, or 384 KiB). Verify the device number
+and capacity for the target board against `/proc/mtd`.
+[SPI NOR inspection](doc/en/jupiter2-spi-nor-inspection.md)
 
 <a id="capture-save"></a>
-### 2.4 取得情報・バックアップを開発PCへ保存
+<a id="24-取得情報バックアップを開発pcへ保存"></a>
 
-**作成後は、記録・バックアップのディレクトリ全体を実機外の開発PCの `hardware/jupiter2/captures/<採取ID>/` にコピーしてください。**
-実機の `INFO_DIR` の中身をそこに配置し、開発PCで記録した電源投入からのUARTログを
-`uart.log` として同じ場所に保存します。SPLのUSB転送上限も採取する場合は、
-対象機をSPL Fastboot段階にして、開発PCで次を実行します。複数台が接続されている
-場合は `fastboot -s SERIAL` で対象機を指定します。
+### 2.4 Save the captured information and backups off the board
+
+Copy the entire capture and backup directory to
+`hardware/jupiter2/captures/<capture-id>/` on the development PC. Place the
+contents of `INFO_DIR` in that directory and save the power-on UART capture
+beside them as `uart.log`.
+
+To capture the SPL USB transfer limit, enter SPL Fastboot on the board and
+run the command below from the development PC. If several boards are
+connected, select the target with `fastboot -s SERIAL`.
 
 ```bash
 CAPTURE_ID=20261124-165032  # 実機で採取したIDに置き換える
@@ -160,15 +180,15 @@ CAPTURE_DIR="$PWD/hardware/jupiter2/captures/$CAPTURE_ID"
 )
 ```
 
-販売元から入手した同一リリースの `FSBL.bin`、`esos.itb`、`fw_dynamic.itb`、
-`u-boot.itb` は `hardware/jupiter2/vendor/` に置きます。入手元・リリース・
-SHA-256を記録し、現在の実機に対応することを照合してください。差し替えた場合は、
-既存の `scripts/extract-jupiter2-vendor-dtbs.py` でU-Boot用DTBと
-ESOSのRCPU用DTBを同じ `vendor/` に抽出します。
-[保存先とDTB抽出手順](hardware/jupiter2/README.md)
+Place the vendor `FSBL.bin`, `esos.itb`, `fw_dynamic.itb`, and
+`u-boot.itb` from the same release under `hardware/jupiter2/vendor/`.
+Record their source, release, and SHA-256 hashes, and verify that they
+match the target board. If you replace them, run the extraction script to
+extract the U-Boot DTB and the ESOS RCPU DTBs into the same `vendor/` folder.
+[Vendor files and DTB extraction](hardware/jupiter2/README.md)
 
-開発PCのリポジトリルートで `CAPTURE_ID` を設定し、コピーとログ採取が済んだ後に
-全ファイルのハッシュを記録します。
+From the repository root on the development PC, set `CAPTURE_ID` and
+record the hashes after copying all files and capturing the logs.
 
 ```bash
 CAPTURE_ID=20261124-165032  # 実機で採取したIDに置き換える
@@ -181,41 +201,51 @@ CAPTURE_ID=20261124-165032  # 実機で採取したIDに置き換える
 )
 ```
 
-QEMUが生成したDTBやDTSは `.build-k3/dtb-compare/` に置きます。
-実機の採取ディレクトリは実機が起動しなくなった場合にも取り出せる場所に保存します。
+Store QEMU-generated DTB and DTS files under `.build-k3/dtb-compare/`.
+Keep the hardware capture in a location accessible even if the board
+can no longer boot.
 
-### 採取ファイルとビルドの対応
+<a id="採取ファイルとビルドの対応"></a>
 
-| 用途 | スクリプトが実際に使う入力 |
+### Captured files and build inputs
+
+| Purpose | Inputs used by the script |
 | --- | --- |
-| Keystone版RAM起動イメージ | `scripts/build-jupiter2-ram-boot.sh` は `vendor/esos.itb` と `vendor-fit.json` のESOS構成を使い、OpenSBI・FSBL・U-Bootをビルドします。採取した上限は `FASTBOOT_LOG="$CAPTURE_DIR/spl-fastboot.log"` で渡す場合に使います。 |
-| NOR導入用bundle | 実機で採取した `jupiter2-nor-capacity.json` の `capacity_bytes` を読み取り、`scripts/build-jupiter2-install-image.py` に `--capacity-bytes` で渡します。 |
-| 販売元DTB抽出 | `scripts/extract-jupiter2-vendor-dtbs.py` は `vendor-fit.json`、`vendor/u-boot.itb`、`vendor/esos.itb` を読み、`vendor/` にDTBを出力します。 |
-| LinuxビルドとQEMU起動 | Linuxビルドは `hardware/jupiter2/linux.config`、`run-k3.sh` は `hardware/jupiter2/qemu.conf` を読みます。 |
+| Keystone RAM boot image | `scripts/build-jupiter2-ram-boot.sh` uses `vendor/esos.itb` and the ESOS configuration in `vendor-fit.json` to build OpenSBI, FSBL, and U-Boot. It uses the captured limit when you pass `FASTBOOT_LOG="$CAPTURE_DIR/spl-fastboot.log"`. |
+| NOR installation bundle | Pass `capacity_bytes` from the board's `jupiter2-nor-capacity.json` to `scripts/build-jupiter2-install-image.py` with `--capacity-bytes`. |
+| Vendor DTB extraction | `scripts/extract-jupiter2-vendor-dtbs.py` reads `vendor-fit.json`, `vendor/u-boot.itb`, and `vendor/esos.itb`, and writes DTBs under `vendor/`. |
+| Linux build and QEMU startup | The Linux build reads `hardware/jupiter2/linux.config`. `run-k3.sh` reads `hardware/jupiter2/qemu.conf`. |
 
-`running.dtb` とLinux・UARTの採取記録は構成の照合や復旧に使います。
-通常のビルドは `captures/` を自動検索しません。実機LinuxのDTBを加工する場合は
-`scripts/prepare-jupiter2-keystone-linux-dtb.py` の `--input` に対象DTBを明示します。
-[実機用イメージのビルド手順](doc/jupiter2-build-install-test.md)
+Use `running.dtb` and the Linux and UART captures for comparison and
+recovery. A standard build does not automatically use files from
+`captures/`. To prepare a board-specific Linux DTB, pass it explicitly to
+`scripts/prepare-jupiter2-keystone-linux-dtb.py` using `--input`.
+[Hardware image build guide](doc/en/jupiter2-build-install-test.md)
 
-ここまでで元の起動構成と復旧に必要な情報をそろえてから、deployへ進みます。
+Keep the original boot configuration and recovery information available
+before proceeding to deployment.
 
 <a id="phase-build"></a>
-## 3. フェーズ2：開発PCでのビルド
+<a id="3-フェーズ2開発pcでのビルド"></a>
 
-| 目的 | 手順 |
+## 3. Phase 2: Build on the development PC
+
+| Goal | Steps |
 | --- | --- |
-| **標準構成を実機でUSB RAM起動する** | **3.1 → 3.2 → 3.7 → 3.8 → 第4章** |
-| QEMUで動作確認する | 3.1 → 3.2 → 3.6 |
+| **USB RAM-boot the standard configuration on the board** | **3.1 → 3.2 → 3.7 → 3.8 → Chapter 4** |
+| Verify in QEMU | 3.1 → 3.2 → 3.6 |
 
-標準手順では、第3.2節の `make build` が成功したら第3.3〜3.5節の個別ビルドを省略し、
-第3.7節へ進みます。実機用OpenSBIは、第3.7節から参照する実機用ビルド手順の第1.4節で作ります。
-第3.9節は、第4章へ進む前に転送物を確認するための一覧です。
-第3.10節ではMeasured Bootの既定設定を説明します。
+Once `make build` in section 3.2 succeeds, skip the individual builds in
+sections 3.3–3.5 and continue to section 3.7. The hardware OpenSBI build is
+covered by section 1.4 of the hardware build guide linked from section 3.7.
+See section 3.9 for the files to check before deployment and section 3.10 for
+the default Measured Boot settings.
 
-### 3.1 cloneと依存ツールのインストール
+<a id="31-cloneと依存ツールのインストール"></a>
 
-以下はUbuntu 24.04等のAPT系開発PCで実行します。
+### 3.1 Clone the repository and install build dependencies
+
+The following is performed on APT-based development PCs such as Ubuntu 24.04.
 
 ```bash
 git clone https://github.com/yutaka-ishikawa/Jupiter2.git
@@ -226,112 +256,122 @@ sudo bash scripts/install-build-deps.sh
 sudo apt-get install -y u-boot-tools lzop fastboot
 ```
 
-コンパイルは通常ユーザーで実行します。依存ツールの導入後、開発PCのリポジトリルートで
-`CROSS_COMPILE` を設定します。これはクロスコンパイラーのコマンド名の接頭辞で、末尾の
-`-` を含めます。例えば `gcc` を付けると `riscv64-linux-gnu-gcc` になります。
-`export` すると、同じシェルから実行したLinux・OpenSBI・OP-TEEのビルドに設定が引き継がれます。
+Compile is usually performed by a user. After the introduction of dependencies, the repository root of the development PC
+`CROSS_COMPILE` set. This is a suffix of the command name of the cross compiler, and the end
+`-` include, for example `gcc` RECRUIT `riscv64-linux-gnu-gcc` . .
+`export` Then, the setting of Linux, OpenSBI, and OP-TEE build executed from the same shell is inherited.
 
 ```bash
 export CROSS_COMPILE=riscv64-linux-gnu-
 "${CROSS_COMPILE}gcc" -dumpmachine
 ```
 
-`riscv64-linux-gnu` と表示されたら、同じシェルでビルドを続けます。新しい端末で再開するときは
-再度設定してください。コンパイラーを独自の場所に配置した場合は、その場所を
-`PATH` に追加するか、次のように絶対パス付きの接頭辞を指定します。
+`riscv64-linux-gnu` When the shell is displayed, continue to build with the same shell. When restarting with a new device,
+Please re-set the compiler to your own location.
+`PATH` Add to or specify an absolute path-based prefix as follows:
 
 ```bash
 export CROSS_COMPILE=/opt/riscv/bin/riscv64-linux-gnu-
 "${CROSS_COMPILE}gcc" -dumpmachine
 ```
 
-`JOBS` はビルドの並列数です。例えば `make keystone JOBS=20` でその実行の並列数を20にします。
-初回のQEMU・ゲストツール・rootfs等の準備には、外部ソースの取得が発生する場合があります。
+`JOBS` is the number of concurrents of the build. For example `make keystone JOBS=20` and set the number of the execution to 20.
+You may be unable to obtain external sources for the preparation of the first QEMU, guest tools, rootfs, etc.
 
-#### 実機向け成果物の出力先
+<a id="実機向け成果物の出力先"></a>
 
-以下は、開発PCで各作成手順のコマンドを実行するときに設定するシェル変数です。
-設定したパスは `printf '%s\n' "$OUT_RAM_BOOT"` のように確認できます。
+#### Output destination for actual equipment
 
-| 変数 | 成果物と出力先の例 |
+The following is a shell variable that you set when you execute commands for each creation procedure on your development PC.
+The path you set is `printf '%s\n' "$OUT_RAM_BOOT"` Like this:
+
+| } else { | Examples of output and deliverables |
 | --- | --- |
-| `OUT_RAM_BOOT` | RAM起動用のFSBL、統合FIT、Linux用DTB。例 `work/jupiter2-ram-boot/keystone-optee-<日時>/` |
-| `OUT_RAM_BUNDLE` | USB RAM転送用の `ram-boot-bundle.tar.gz`。例 `$OUT_RAM_BOOT/ram-boot-bundle/` |
-| `OUT_NOR_BUNDLE` | Linux Image・モジュール・Keystoneアプリを含む通常bundle。例 `work/jupiter2-release-<日時>/` |
-| `OUT_NOR_FIRMWARE` | OpenSBIのFITのみを含むNOR用bundle。例 `work/jupiter2-firmware-<日時>/` |
+| `OUT_RAM_BOOT` | FSBL for RAM startup, FIT for integration, DTB for Linux. Example `work/jupiter2-ram-boot/keystone-optee-<日時>/` |
+| `OUT_RAM_BUNDLE` | USB RAM transfer `ram-boot-bundle.tar.gz`. Example `$OUT_RAM_BOOT/ram-boot-bundle/` |
+| `OUT_NOR_BUNDLE` | Linux Image, Module, Keystone, etc. `work/jupiter2-release-<日時>/` |
+| `OUT_NOR_FIRMWARE` | bundle for NOR, including only FIT for OpenSBI. Example `work/jupiter2-firmware-<日時>/` |
 
-同梱FITは `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb`、
-Linuxの配置に使う通常bundleは `$OUT_NOR_BUNDLE/bundle.tar.gz` にあります。
-[実機向けビルド手順](doc/jupiter2-build-install-test.md)
+FIT `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb`、
+Normal bundle for Linux `$OUT_NOR_BUNDLE/bundle.tar.gz` ..
+[Build procedure for real machine](doc/en/jupiter2-build-install-test.md)
 
-### 3.2 全体ビルドと出力先
+<a id="32-全体ビルドと出力先"></a>
+
+### 3.2 Full build and output locations
 
 ```bash
 make build JOBS=20
 ```
 
-QEMU、OpenSBI＋SM、Linuxとmodules、SDK/Eyrie、Keystone driver、sample群、
-乱数・暗号の各profile、verificationプログラムと検証用modulesをビルドします。
+QEMU, OpenSBI+SM, Linux and modules, SDK/Eyrie, Keystone driver, sample group
+Build each profile of random numbers and cictions, verification programs and validation modules.
 
-**`make build` が正常に完了していれば、3.3〜3.5節の個別ビルドは省略できます。**
-QEMUで試験する場合は3.6節へ、実機用のOP-TEE・fTPM・同梱FITと配布bundleを作る場合は3.7〜3.8節へ進みます。
-**このコマンドではQEMU試験、実機への配置、RAM用統合FITの作成、NOR書き込みは行いません。**
+**`make build` If the build is successfully completed, you can omit the individual build of 3.3 to 3.5.**
+If you are testing with QEMU, go to 3.6 and go to 3.7 to 3.8 if you want to make OP-TEE, fTPM, and bundle for actual machine.
+**This command does not perform QEMU testing, placement on actual machine, creating integrated FIT for RAM, and writing NOR.**
 
-| 成果物・用途 | 既定の場所 |
+| Result/Application | Default location |
 | --- | --- |
-| QEMU/Linux/通常firmwareの作業領域 | `.build-k3/` |
-| SDK/Eyrie/driverの作業領域 | `.build-keystone/` |
-| 配置前の成果物 | `.build-keystone/stage/` |
-| sampleのELF・runner・配布package | `samples/*/build/` |
-| verificationの成果物 | `verifications/`内の各buildディレクトリ |
-| 開発PCの`make install`による配置先 | `install/keystone/` |
+| QEMU/Linux/normal working area of firmware | `.build-k3/` |
+| Working area of SDK/Eyrie/driver | `.build-keystone/` |
+| Result before placement | `.build-keystone/stage/` |
+| ELF, CV, and distribution package of sample | `samples/*/build/` |
+| verification deliverables | `verifications/` Each build directory in |
+| PC Development `make install` Configure by | `install/keystone/` |
 
-`JOBS=20`は各ビルド工程内の並列数です。工程の順序はMakefileが管理します。
-変数・個別ターゲット・出力の詳細は[make手順](doc/make-build-install.md)を参照してください。
+`JOBS=20` is the number of variants within each build process. The order of the process is managed by Makefile.
+Variables, individual targets, and output details[make](doc/en/make-build-install.md)See
 
-### 3.3 OpenSBI＋Keystone SMのビルド
+<a id="33-opensbikeystone-smのビルド"></a>
 
-OpenSBI＋Keystone SMだけをビルドする場合は、次を実行します。
-標準構成の実機用FITでは、第3.7節から参照する実機用ビルド手順の第1.4節で
-`make opensbi` を実行します。
+### 3.3 Build OpenSBI and Keystone SM
+
+To build OpenSBI+Keystone SM only, run:
+In the standard FIT for the actual machine, in the section 1.4 of the actual machine build procedure referred to from Section 3.7
+`make opensbi` .
 
 ```bash
 make firmware JOBS=20
 ```
 
-通常の起動用BINは次です。SM単体の`sm-combined.o`では起動しません。
+The BIN for normal startup is the following. SM alone `sm-combined.o`...
 
 ```text
 .build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic.bin
 ```
 
-通常版のcrypto providerは`unavailable`です。QEMU開発鍵を使う`qemu-dev`は別profileで、
-helloの動作からattestation/sealingの利用可否を判断しないでください。
-SMの最適化・生成サイズは[サイズ調査](doc/jupiter2-firmware-size-reduction.md)を参照してください。
+crypto provider `unavailable` QEMU Development Key `qemu-dev` is a separate profile,
+Do not judge whether or not to use attestation/sealing from hello's behavior.
+SM optimization and generation size[Size Survey](doc/en/jupiter2-firmware-size-reduction.md)See
 
-### 3.4 Linuxカーネル・モジュール・ドライバーのビルド
+<a id="34-linuxカーネルモジュールドライバーのビルド"></a>
 
-Linuxカーネル・モジュールとKeystoneドライバーをビルドするには、次を実行します。
+### 3.4 Build the Linux kernel, modules, and Keystone driver
+
+To build a Linux kernel module and Keystone driver, run:
 
 ```bash
 export CROSS_COMPILE=riscv64-linux-gnu-
 make keystone JOBS=20
 ```
 
-`make keystone`は依存するSM・Linux・SDK/Eyrieを処理し、対応するドライバーとguest-overlayを作ります。
-Linuxのビルドも含むので、`make linux`の個別実行は不要です。
-OpenSBIへのSMのリンクは`make firmware`または`make opensbi`が行います。
-標準のJupiter2 Linux設定でIMA（`ima-ng`、SHA-256、PCR 10）とfTPMドライバーを有効にします。
-Imageは`.build-k3/linux/arch/riscv/boot/Image`、driverは`.build-keystone/driver/keystone-driver.ko`です。
-実機へは同じkernel buildに対応するmodulesとdriverを配置します。
+`make keystone` handles dependent SM, Linux, SDK/Eyrie and makes the corresponding driver and guest-overlay.
+Linux builds are included.`make linux` No need to run individually.
+SM links to OpenSBI `make firmware`} else {`make opensbi`. .
+IMA (Standard Jupiter2 Linux Settings)`ima-ng` Enable SHA-256, PCR 10) and fTPM drivers.
+Image `.build-k3/linux/arch/riscv/boot/Image`,driver `.build-keystone/driver/keystone-driver.ko`. .
+In the actual machine, place the module and driver corresponding to the same kernel build.
 
-### 3.5 SDK・Eyrie・sampleのビルド
+<a id="35-sdkeyriesampleのビルド"></a>
+
+### 3.5 Build the SDK, Eyrie, and samples
 
 ```bash
 make samples JOBS=20
 ```
 
-依存するSDKと二つのEyrie profileも準備します。
+Prepare dependent SDK and two Eyrie profiles.
 
 ```text
 samples/helloworld/build/hello.ke
@@ -340,100 +380,114 @@ samples/attestation/build/attestor.ke
 samples/tests/build/tests.ke
 ```
 
-`test-loop`等のEnclave用ELFはrunner経由で起動します。Linuxから直接実行するプログラムではありません。
-構成と実行方法は[samples](samples/README.md)、既存examplesとの関係は[統合説明](doc/keystone-examples-integration.md)を参照してください。
+`test-loop` ELF for Enclave is launched via Groonga. It is not a program to run Linux program.
+Configuration and execution method[samples](samples/README.md),existing examples[Integration Description](doc/en/keystone-examples-integration.md)See
 
-### 3.6 QEMUでの動作確認（任意）
+<a id="36-qemuでの動作確認任意"></a>
 
-ビルド完了後、起動中のQEMUを停止し、開発PCの実行用ディレクトリへ配置します。
+### 3.6 Verify in QEMU (optional)
+
+After the build is completed, stop QEMU and place it in the directory for the development PC.
 
 ```bash
 make install
 bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 ```
 
-`make install`は再コンパイルせず、`install/keystone/`とQEMU用rootfsを作成・更新します。
-実機には書き込みません。初回はBianbu baseアーカイブを取得する場合があります。
+`make install` not recompile,`install/keystone/` and create and update rootfs for QEMU.
+This is not written on the board. You may get the Bianbu base archive for the first time.
 
-起動確認に加え、sampleのCREATE/RUN、OCALL、RESUME、正常終了、DESTROYまで試験します。
-全Hartの起動だけでは、ホストへの共有メモリー復帰等の不具合は検出できません。
-[QEMU運用手順](doc/jupiter2-qemu-operations.md)、[sample実行](samples/README.md)、
-[verification](verifications/README.md)へ進んでください。
-現在の`samples/run-qemu.py`による通常試験と、混在PMP用の専用試験の範囲は区別します。
+In addition to the activation confirmation, we will test sample ''' '' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' '
+If you start all Hart, you can't detect any problems such as returning to the host's shared memory.
+[QEMU Operation Procedure](doc/en/jupiter2-qemu-operations.md)、[Sample execution](samples/README.md)、
+[verification](verifications/README.md)Please go to
+Current `samples/run-qemu.py` The range of the test is different from the usual test and the dedicated test for mixed PMP.
 
-### 3.7 OP-TEE Core、fTPM、同梱FITを用意する
+<a id="37-op-tee-coreftpm同梱fitを用意する"></a>
 
-開発PCで、構成に応じて実機用ビルド手順を選びます。
-標準のKeystone＋OP-TEE＋fTPM＋Linux IMA構成では、Measured Bootが既定で有効です。
-OP-TEEのみをビルドする場合は、手順1の前に `export JUPITER2_MEASURED_BOOT=0` を実行します。
-[Measured Bootのビルド設定（3.10節）](#measured-boot)
+### 3.7 Prepare OP-TEE Core, fTPM, and the combined FIT
 
-第1.6節は実機への配置・起動確認の手順です。3.7節のビルド段階では実行せず、
-標準構成では3.8節で通常bundleを作成してから、[READMEの第4章](#phase-deploy)で実機への配置と起動確認を行います。
-別の開発PCからUSB転送する場合は、配置前に第1.7節でRAM起動用bundleを作ります。
+Choose the hardware build path for your configuration. Measured Boot is
+enabled by default for the standard Keystone + OP-TEE + fTPM + Linux IMA
+configuration. For OP-TEE only, run `export JUPITER2_MEASURED_BOOT=0` before
+step 1. [Measured Boot build options](#measured-boot)
 
-1. [OP-TEE Coreのビルド（第1.2節）](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備)
+Section 1.6 of the hardware build guide covers deployment and boot testing.
+For the standard build, create the Linux distribution bundle in section
+3.8 below and then follow [Chapter 4](#phase-deploy) for deployment.
 
-   Jupiter2実機向けの評価用OP-TEE Core `tee.bin` と、fTPM TAのビルドに使うRV64 dev kitを作ります。
+1. **Build OP-TEE Core and create the combined FIT.** This produces
+   `tee.bin` and the RV64 TA development kit. Follow the path for your configuration.
 
-   - **Keystone＋OP-TEE（標準構成）**：[1.2](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) → [1.4](doc/jupiter2-build-install-test.md#14-keystoneとop-teeを同梱する) → [1.5](doc/jupiter2-build-install-test.md#optee-fit-build)
-   - **OP-TEEのみ**：[1.2](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) → [1.3](doc/jupiter2-build-install-test.md#13-op-teeのみ) → [1.5](doc/jupiter2-build-install-test.md#optee-fit-build)
+   - **Keystone + OP-TEE (standard):** [1.2](doc/en/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) → [1.4](doc/en/jupiter2-build-install-test.md#14-keystoneとop-teeを同梱する) → [1.5](doc/en/jupiter2-build-install-test.md#optee-fit-build)
+   - **OP-TEE only:** [1.2](doc/en/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) → [1.3](doc/en/jupiter2-build-install-test.md#13-op-teeのみ) → [1.5](doc/en/jupiter2-build-install-test.md#optee-fit-build)
 
-   第1.5節では、選んだ構成の同梱FIT、対応する `FSBL.bin`、`microsoft,ftpm` 入りのLinux用DTBを生成します。
-   標準構成のFITは `ram-boot-keystone.itb`、Linux用DTBは `k3-pico-itx-keystone-optee.dtb` です。
-   同じビルドのFSBLとFITを対で使います。
+   Section 1.5 generates the combined FIT, its matching `FSBL.bin`, and
+   the Linux DTB containing `microsoft,ftpm`. The standard FIT is
+   `ram-boot-keystone.itb` and its Linux DTB is
+   `k3-pico-itx-keystone-optee.dtb`. Use the FSBL and FIT from the same build.
 
-2. [fTPM TAとtee-supplicantのビルド](doc/jupiter2-build-install-test.md#hardware-ftpm-build)
+2. **Build the fTPM TA and `tee-supplicant`.** Use the RV64 development
+   kit from step 1 to build the signed TA. Package it with the statically
+   linked `tee-supplicant` in `jupiter2-ftpm.tar`. Run the first build
+   block on the linked page. The hardware installation guide covers
+   transferring the archive with the other board files.
+   [fTPM build instructions](doc/en/jupiter2-build-install-test.md#hardware-ftpm-build)
 
-   上記で作ったRV64 dev kitを使って署名済みfTPM TAをビルドします。静的リンク版 `tee-supplicant` も
-   ビルドし、両方を `jupiter2-ftpm.tar` にまとめます。
-   `jupiter2-ftpm.tar` は後で導入ガイドの第1節に従って他のファイルと一括で実機にコピーするため、ここではリンク先の最初のビルド用スクリプトだけを実行してください。
+3. **Create a USB RAM boot archive if using a separate USB transfer PC.**
+   Run the first packaging block on the linked page to put the FSBL and
+   FIT from section 1.5 in `ram-boot-bundle.tar.gz`. Section 4.1 covers
+   transfer, checksum verification, and extraction.
+   [USB RAM boot archive (section 1.7)](doc/en/jupiter2-build-install-test.md#ram-boot-bundle)
 
-3. [USB RAM起動用bundleの作成（第1.7節）](doc/jupiter2-build-install-test.md#ram-boot-bundle)
+<a id="38-usb-ram起動で使うlinux配布bundleを作る"></a>
 
-   別の開発PCからUSB転送する場合は、第1.5節で作ったFSBLとFITを `ram-boot-bundle.tar.gz` にまとめます。
-   ここではリンク先の最初のbundle作成用スクリプトだけを実行してください。
-   第4.1節の転送作業で、このtarとSHA-256ファイルをUSB転送用の開発PCにコピーします。
-   実機には、第4.1節で展開済みのFSBLとFITをUSBで転送します。
+### 3.8 Create the Linux distribution bundle for USB RAM boot
 
-### 3.8 USB RAM起動で使うLinux配布bundleを作る
-
-USB RAM起動でMeasured Bootを実機確認する場合は、第3.7節で用意した
-`FSBL.bin` と `ram-boot-keystone.itb` を使います。
-実機のストレージに配置するLinux Image、カーネル設定、モジュール、
-Keystoneドライバー、アプリは、以下の手順でLinux配布bundleにまとめます。
-開発PCのリポジトリルートで実行します。
+For the USB RAM boot Measured Boot test, use the `FSBL.bin` and
+`ram-boot-keystone.itb` from section 3.7. Package the Linux Image, kernel
+configuration, modules, Keystone driver, and sample applications for
+deployment. Run the following from the repository root on the development PC.
 
 ```bash
 OUT_NOR_BUNDLE="$PWD/work/jupiter2-release-$(date +%Y%m%d-%H%M%S)"
 python3 scripts/build-jupiter2-install-image.py --linux-only --output "$OUT_NOR_BUNDLE"
 ```
 
-成果物は `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` です。
-後続手順でも同じ変数名で出力先を参照します。`--linux-only` ではNOR区画容量の指定は不要です。
-fTPM TA・`tee-supplicant`、Linux用DTBを含む転送物は第3.9節を確認し、
-実機への配置は導入ガイドに従い、第4.1節でUSB RAM起動に進みます。
-[Jupiter2 実機へのインストール](doc/jupiter2-hardware-install.md)
+The outputs are `$OUT_NOR_BUNDLE/bundle.tar.gz` and
+`$OUT_NOR_BUNDLE/bundle.tar.gz.sha256`. Keep `OUT_NOR_BUNDLE` available for
+the following steps. The `--linux-only` option does not require the NOR
+partition capacity.
 
-NORへ書き込んで起動する場合は、対象実機の区画容量を使う既存の手順を参照してください。
-[実機用ビルド手順の第2章「NOR導入用のbundle」](doc/jupiter2-build-install-test.md#nor-bundle) ·
-[実機スタック導入手順の第8章「ブートイメージの導入」](doc/milkv-jupiter2-stack-install.md#8-ブートイメージの導入)
+Check section 3.9 for the transfer list, including the fTPM TA,
+`tee-supplicant`, and the Linux DTB. Follow the installation guide, then
+USB RAM-boot the board in section 4.1.
+[Install on a Jupiter2 board](doc/en/jupiter2-hardware-install.md)
 
-### 3.9 実機用イメージのまとめ
+For NOR boot, follow the existing procedures using the NOR partition
+capacity of the target board.
+[Build a NOR bundle](doc/en/jupiter2-build-install-test.md#nor-bundle) ·
+[Install the boot image](doc/en/milkv-jupiter2-stack-install.md#8-ブートイメージの導入)
 
-標準構成（Keystone＋OP-TEE＋fTPM＋Linux IMA）では、開発PCで以下のファイルを用意します。
-`.build-k3/` から始まるパスはリポジトリルートからの相対パスです。
+<a id="39-実機用イメージのまとめ"></a>
 
-| 生成先 | 生成箇所・用途・転送先 |
+### 3.9 Hardware build outputs
+
+The standard Keystone + OP-TEE + fTPM + Linux IMA build produces these files
+on the development PC. Paths under `.build-k3/` are relative to the
+repository root.
+
+| Output | Source and destination |
 | --- | --- |
-| `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` | 3.8節で作成。Linux Image、対応モジュール、Keystoneドライバー、アプリの配布用。導入ガイド第1節で実機へ転送し、第3〜4節で配置します。 |
-| `.build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar` | 3.7節の手順2で作成。fTPM TAと `tee-supplicant` を収録。導入ガイド第1節で実機の `$HOME/deploy/tmp/` に転送し、第2・4節でinitrdに組み込みます。 |
-| `$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb` | 3.7節の手順1で生成。`microsoft,ftpm` 入りのLinux用DTB。導入ガイド第1節で実機へ転送し、第4節で配置します。 |
-| `$OUT_RAM_BOOT/release/images/FSBL.bin` と `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb` | 3.7節の手順1で生成。USB RAM起動用のFSBLと統合FIT。4.1節でUSB転送用の開発PCから同じビルドの2ファイルを対で実機へ転送します。 |
-| `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` と `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | 別の開発PCからUSB転送する場合に3.7節の手順3で作成。4.1節でUSB転送用の開発PCへコピー・展開し、FSBLとFITを使います。 |
+| `$OUT_NOR_BUNDLE/bundle.tar.gz` and `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` | Section 3.8. Linux Image, modules, Keystone driver, and apps. Transfer in section 1 of the installation guide and deploy in sections 3–4. |
+| `.build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar` | Section 3.7, step 2. fTPM TA and `tee-supplicant`. Transfer to `$HOME/deploy/tmp/` on the board in section 1 of the installation guide, then include them in the initrd in sections 2 and 4. |
+| `$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb` | Section 3.7, step 1. Linux DTB with `microsoft,ftpm`. Transfer and install it in sections 1 and 4 of the installation guide. |
+| `$OUT_RAM_BOOT/release/images/FSBL.bin` and `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb` | Section 3.7, step 1. Transfer the matching pair from the USB transfer PC in section 4.1. |
+| `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` and `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | Section 3.7, step 3, when using a separate USB transfer PC. Copy and extract the files on that PC in section 4.1. |
 
-開発PCのリポジトリルートで、ビルド時に設定した出力先を使ってファイルの存在を確認します。
-別の開発PCからUSB転送する場合は、`OUT_RAM_BUNDLE` に第3.7節の手順3で使った出力先も設定します。
+Verify the files from the repository root on the development PC using the
+output paths established during the build. Set `OUT_RAM_BUNDLE` when using
+the archive for a separate USB transfer PC.
 
 ```bash
 (
@@ -457,47 +511,57 @@ NORへ書き込んで起動する場合は、対象実機の区画容量を使�
 )
 ```
 
-fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを揃えた後、導入ガイド第4節に従ってJupiter2実機上で生成します。
-[initramfsの設定と起動ファイルの配置](doc/jupiter2-hardware-install.md#4-initramfsの設定と起動ファイルの配置)
+Generate `initrd.img-<release>-ftpm-ima` on the board in section 4 of the
+installation guide once the files above are ready.
+[Configure initramfs and install the boot files](doc/en/jupiter2-hardware-install.md#4-initramfsの設定と起動ファイルの配置)
 
 <a id="measured-boot"></a>
-### 3.10 Measured Bootのビルド設定
+<a id="310-measured-bootのビルド設定"></a>
 
-標準のKeystone＋OP-TEE＋fTPM＋Linux IMA構成では、SPLとU-Boot本体のMeasured Bootを既定で有効にします。
-3.7節の実機用ビルド手順では、`JUPITER2_MEASURED_BOOT` の未設定時に `1` を使用し、各コンポーネントに以下の設定を渡します。
+### 3.10 Measured Boot build settings
 
-| ビルド対象 | 既定で指定するオプション | 役割 |
+In the standard Keystone+OP-TEE+fTPM+Linux IMA configuration, enable the Meassian Boot of the SPL and U-Boot body by default.
+3.7 In the actual machine build procedure,`JUPITER2_MEASURED_BOOT` Unset `1` Use the following configurations to define each component:
+
+| Build target | Optional to specify by default | RECRUIT |
 | --- | --- | --- |
-| FSBL（U-Boot SPL）・U-Boot本体・統合FIT | ビルダーの `--spl-measurement-log`。U-Boot側で `CONFIG_SPL_JUPITER2_MEASURED_BOOT=y` と `CONFIG_JUPITER2_LINUX_MEASURED_BOOT=y` を有効化 | SPLが起動時のイベントログを生成し、U-Boot本体がLinux起動直前のイベントをOpenSBI経由で追記します。 |
-| OP-TEE Core | `CFG_CORE_TPM_EVENT_LOG=y`、`CFG_K3_FSBL_EVENT_LOG=y` | OpenSBIが確定したログを、保護領域からfTPM TAへ渡します。 |
-| fTPM TA | `CFG_TA_MEASURED_BOOT=y`、`CFG_TA_EVENT_LOG_SIZE=8192` | 最大8 KiBのイベントログを再生し、SHA-256バンクのPCRに反映します。 |
+| FSBL(U-Boot SPL)・U-Boot body・integrated FIT | Builder `--spl-measurement-log`.U-Boot side `CONFIG_SPL_JUPITER2_MEASURED_BOOT=y` , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , `CONFIG_JUPITER2_LINUX_MEASURED_BOOT=y` GET IN | Create event log when SPL starts, and U-Boot will add the event before Linux starts via OpenSBI. |
+| OP-TEE Core | `CFG_CORE_TPM_EVENT_LOG=y`、`CFG_K3_FSBL_EVENT_LOG=y` | Logs that OpenSBI has been confirmed are passed from protected areas to fTPM TA. |
+| fTPM TA | `CFG_TA_MEASURED_BOOT=y`、`CFG_TA_EVENT_LOG_SIZE=8192` | Up to 8 KiB event log playback and reflect it on PCR of SHA-256 bank. |
 
-実機起動時のLinux引数 `ima_ftpm=1 ima_hash=sha256` は、IMA初期化前にfTPMを準備し、IMAのハッシュをSHA-256に設定します。
-対応するFSBL・FIT・fTPM TAを同じ構成で作り、第4章の手順で起動します。
+Linux arguments at the time of actual launch `ima_ftpm=1 ima_hash=sha256` set IMA's SHA-256.
+Create the corresponding FSBL, FIT, and fTPM TA in the same configuration and start with the steps in Chapter 4.
 
-測定対象、PCR割り当て、upstream U-Bootとの差分、QEMUでのPCR実測値は次の文書を参照してください。
-[Jupiter2のブート測定対象とPCR割り当て](doc/jupiter2-linux-measured-boot.md)
+The following document shows the difference between the measured object, PCR assignment, upstream U-Boot, and the actual PCR measurement value in QEMU.
+[Jupiter2 boot target and PCR assignment](doc/en/jupiter2-linux-measured-boot.md)
 
 <a id="phase-deploy"></a>
-## 4. フェーズ3：実機への配置と起動確認
+<a id="4-フェーズ3実機への配置と起動確認"></a>
 
-フェーズ1のバックアップを開発PCにも保存済みであることを確認し、
-第3.9節の成果物を使って配置します。手順は次の導入ガイドに従い、
-実機への配置が完了したら第4.1節のUSB RAM起動へ進みます。
-[Jupiter2 実機へのインストール](doc/jupiter2-hardware-install.md)
+## 4. Phase 3: Deploy and verify on the board
 
-### 4.1 同梱FITでBianbuをUSB RAM起動する
+Verify that the phase 1 backup is saved on the development PC. Deploy the
+outputs listed in section 3.9 using the installation guide. After
+deployment, continue to section 4.1 for USB RAM boot.
+[Install on a Jupiter2 board](doc/en/jupiter2-hardware-install.md)
 
-Jupiter2のUARTと **USB DRD Type-Cポート** をUSB転送用PCに接続します。DRDはDual-Role Dataの略です。
-この手順ではType-CポートをUSBデバイス側として使い、データケーブル経由でBootROMのFDLとSPLのfastbootに接続します。
+<a id="41-同梱fitでbianbuをusb-ram起動する"></a>
 
-ビルド用PCとUSB転送用PCが異なる場合は、3.7節の手順3で作った次の2ファイルを、
-ビルド用PCからUSB転送用PCの同じ空ディレクトリにコピーします。
+### 4.1 USB RAM-boot Bianbu using the combined FIT
+
+Connect Jupiter2 UART and its **USB DRD Type-C port** to the USB transfer
+PC. DRD means Dual-Role Data. Use the Type-C port in USB device mode with
+a data cable for BootROM FDL and SPL fastboot.
+
+If the build PC and USB transfer PC are separate, copy these two files
+from section 3.7, step 3, into the same empty directory on the USB
+transfer PC.
 
 - `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz`
 - `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256`
 
-**USB転送用PC**で、次の例の `$HOME/jupiter2-ram-boot` を実際のコピー先に置き換え、照合・展開します。
+On the **USB transfer PC**, replace `$HOME/jupiter2-ram-boot` below with
+the actual destination, verify the archive, and extract it.
 
 ```bash
 cd "$HOME/jupiter2-ram-boot" &&
@@ -506,17 +570,24 @@ tar -xzf ram-boot-bundle.tar.gz &&
 REL="$PWD/release"
 ```
 
-ビルド用PCから直接USB転送する場合は、同じPCで `REL="$OUT_RAM_BOOT/release"` を設定します。
-`$REL/images/` にある同じビルドのFSBLとKeystone＋OP-TEE同梱FITを、FDL/fastbootで実機のRAMへ転送します。
-UARTのU-Bootで新しいLinux Image、早期登録用initrd、同梱FITに対応するLinux用DTBをロードし、
-既存のrootfs指定とコンソール設定に `ima_ftpm=1 ima_hash=sha256` を加えて起動します。
-標準名のOP-TEE用DTBを指定した起動コマンド生成ツールは、この引数を既定で付加します。
-[USB RAM起動ガイドの開始位置](doc/jupiter2-ram-boot-guide.md#ram-boot-start)
+If transferring directly from the build PC, set
+`REL="$OUT_RAM_BOOT/release"` on that PC. Transfer the FSBL and the combined
+Keystone + OP-TEE FIT from `$REL/images/` into board RAM using FDL and
+fastboot. Both files must come from the same build.
+
+In U-Boot over UART, load the new Linux Image, the early fTPM initrd, and
+the Linux DTB that matches the FIT. Keep the existing console and rootfs
+arguments and add `ima_ftpm=1 ima_hash=sha256`. The boot-command generator
+adds these arguments by default when using the standard OP-TEE DTB name.
+[USB RAM boot guide](doc/en/jupiter2-ram-boot-guide.md#ram-boot-start)
 
 <a id="boot-pcr-ima-check"></a>
-### 4.2 起動後の最初の試験：PCRとLinux IMAを確認する
+<a id="42-起動後の最初の試験pcrとlinux-imaを確認する"></a>
 
-USB RAM起動後、Keystoneサンプルを実行する前に、Jupiter2実機のLinuxで確認します。
+### 4.2 First boot test: Check PCRs and Linux IMA
+
+After USB RAM boot, run these checks in Linux on the Jupiter2 board before
+starting the Keystone samples.
 
 ```bash
 cat /proc/cmdline
@@ -525,111 +596,128 @@ sudo tpm2_pcrread -T device:/dev/tpmrm0 sha256:0,1,2,3,4,5,6,7,8,9,10
 sudo head -n 10 /sys/kernel/security/ima/ascii_runtime_measurements
 ```
 
-- **早期fTPM登録**。起動引数に `ima_ftpm=1 ima_hash=sha256` があり、ログに
-  `fTPM preparation completed before IMA initialization` が出ます。
-  `TPM-bypass` が出ている場合は、IMA初期化時のfTPM登録を確認します。
-- **Measured Boot**。標準構成のSHA-256バンクではPCR 0・1・8・9が非ゼロで、
-  PCR 2〜7はゼロです。PCR 10だけが非ゼロなら、ブート測定ログの再生は確認できていません。
-- **Linux IMA**。測定ログにPCR 10の `boot_aggregate` があり、PCR 10が非ゼロです。
-  PCR 10を厳密に検証する場合は、IMAイベントを順にextendして再計算した値と読み出し値を照合します。
+- **Early fTPM registration.** The command line includes
+  `ima_ftpm=1 ima_hash=sha256`. The kernel log reports
+  `fTPM preparation completed before IMA initialization`. Investigate
+  fTPM registration if the log reports `TPM-bypass`.
+- **Measured Boot.** In the standard configuration, SHA-256 PCRs 0, 1,
+  8, and 9 are nonzero, while PCRs 2–7 are zero. A nonzero PCR 10 alone
+  does not confirm replay of the boot measurement log.
+- **Linux IMA.** The IMA log contains a `boot_aggregate` event for PCR 10,
+  and PCR 10 is nonzero. To verify the exact value, replay the IMA
+  events in order and compare the result with the reported PCR.
 
-[測定対象とPCR割り当て](doc/jupiter2-linux-measured-boot.md) ·
-[実機での起動と連携確認](doc/jupiter2-build-install-test.md#linux-imaとftpmの連携を確認する)
+[Measured components and PCR assignments](doc/en/jupiter2-linux-measured-boot.md) ·
+[Hardware boot and integration checks](doc/en/jupiter2-build-install-test.md#linux-imaとftpmの連携を確認する)
 
-### 4.3 Keystone sampleを実行する
+<a id="43-keystone-sampleを実行する"></a>
 
-実機Linuxでkernel release、オンラインCPU、対応driverと`/dev/keystone_enclave`を確認し、
-[Keystoneアプリ試験手順](doc/jupiter2-keystone-app-test.md)の直接コマンドでhello二種を一つずつ実行します。
-今回の配置先は次です。
+### 4.3 Run the Keystone samples
+
+kernel release, online CPU, compatible driver on real-machine Linux `/dev/keystone_enclave` Check
+[Keystone App Testing Procedure](doc/en/jupiter2-keystone-app-test.md)execute two hello types one by one with the direct command.
+The following is the place of this time.
 
 ```text
 /opt/keystone/6.18.3/hello.ke
 /opt/keystone/6.18.3/hello-native.ke
 ```
 
-アプリの期待出力・終了コード0・DESTROYと、SM/Linuxに例外がないことを確認します。
-失敗した場合はUARTとdmesgを保存し、[不具合台帳](doc/keystone-bug-report.md)と照合します。
-UTM読み取りの終了139については[KSB-073の修正・試験結果](doc/jupiter2-utm-host-access-issue.md)を参照してください。
+Please note that there are no exceptions to the expected output/end code 0/DESTROY and SM/Linux for the app.
+If you fail, save UART and dmesg,[Bulletin](doc/en/keystone-bug-report.md). . .
+UTM Read 139[KSB-Series3](doc/en/jupiter2-utm-host-access-issue.md)See
 
-### 4.4 KeystoneのみをNORへ導入する場合
+<a id="44-keystoneのみをnorへ導入する場合"></a>
 
-Keystoneのみの構成を採用し、RAM起動とsample試験の成功後に永続導入する場合の手順です。
-実機の容量・バックアップ・最終ITBのhashを再確認し、
-[導入手順第8章](doc/milkv-jupiter2-stack-install.md#8-ブートイメージの導入)の書き込み・読み戻し・再起動確認へ進みます。
-RAM起動用の統合FITを、そのままNORのOpenSBI区画へ書く手順ではありません。
+### 4.4 Install the Keystone-only configuration to NOR
 
-### 4.5 各段階のrollbackとFDLリカバリー
+Keystone only configuration is used to introduce the RAM and sample tests after success.
+reconfirm the hash of the actual machine's capacity, backup, and final ITB,
+[Chapter 8](doc/en/milkv-jupiter2-stack-install.md#8-ブートイメージの導入)Click on the button to read, read, and reboot.
+It is not a procedure to apply the integrated FIT for RAM startup to NOR OpenSBI compartment.
 
-試験起動が失敗した場合は、元のファームウェアとkernel/initrd/DTB・起動設定で起動します。
-NOR更新後に失敗した場合は、実機外にも保存した元OpenSBIのバックアップを使って復旧します。
-[導入手順第10章](doc/milkv-jupiter2-stack-install.md)と
-[RAM起動・FDL準備](doc/jupiter2-ram-boot-procedure.md)に、起動できない場合の復旧経路を記載しています。
+<a id="45-各段階のrollbackとfdlリカバリー"></a>
+
+### 4.5 Rollback and FDL recovery
+
+If the test start fails, the original firmware and kernel/initrd/DTB and startup settings will be launched.
+If you fail after NOR update, you can recover it using the original OpenSBI backup that you saved outside the actual machine.
+[Chapter 10](doc/en/milkv-jupiter2-stack-install.md), , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
+[RAM start-up and FDL preparation](doc/en/jupiter2-ram-boot-procedure.md)If the recovery path is not activated, it is described.
 
 <a id="rebuild"></a>
-## 5. 個別コンポーネントを修正した場合の再ビルド・再配置
+<a id="5-個別コンポーネントを修正した場合の再ビルド再配置"></a>
 
-| 変更したもの | 開発PCでの主なbuild | その後の作業 |
+## 5. Rebuild and redeploy individual components
+
+| Changes | Main build on development PC | After that work |
 | --- | --- | --- |
-| SM/OpenSBI | `make firmware JOBS=20` | RAM統合FITを再作成し、同じLinuxで再試験。QEMU用は`make install-opensbi` |
-| OP-TEE Core | [実機用Coreのビルド](doc/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) | 対応するTAと同梱FITを用意して再試験 |
-| fTPM TA / supplicant | [実機用fTPMのビルド](doc/jupiter2-build-install-test.md#hardware-ftpm-build) | 早期登録用initrdを作り直し、PCR 10を確認 |
-| kernel/driver | `make keystone JOBS=20` | 対応Image/modules/driverを再配布し、initrd生成と一時起動を再確認 |
-| SDK/Eyrie | `make samples JOBS=20` | 二つのruntime profileとpackageを更新し、OCALL・正常終了まで再試験 |
-| sampleアプリのみ | `make -C samples` | 作成したpackageを更新。SDK/runtime準備済みの場合 |
-| QEMUモデル | `make qemu JOBS=20` | `make install-qemu`後、既存構成と変更対象構成で再試験 |
+| SM/OpenSBI | `make firmware JOBS=20` | Recreate RAM integrated FIT and retest on the same Linux. For QEMU `make install-opensbi` |
+| OP-TEE Core | [Build a Core for real-world machines](doc/en/jupiter2-build-install-test.md#12-op-tee入り構成の共通準備) | Prepare the FIT included with the corresponding TA and retest |
+| fTPM TA / supplicant | [Build of fTPM for real machine](doc/en/jupiter2-build-install-test.md#hardware-ftpm-build) | Re-create initrd for early registration and check PCR 10 |
+| kernel/driver | `make keystone JOBS=20` | Re-send the corresponding Image/modules/driver and re-confirm initrd generation and temporary startup |
+| SDK/Eyrie | `make samples JOBS=20` | Update two runtime profiles and package, and retest until OCALL and normal end |
+| Sample App Only | `make -C samples` | Updated package. If you have already installed SDK/runtime |
+| QEMU Model | `make qemu JOBS=20` | `make install-qemu` After retesting with existing configuration and change target configuration |
 
-buildとinstallには同じ`K3_BUILD_DIR`、`KEYSTONE_BUILD_DIR`、`PREFIX`を指定します。
-`make install`は古い成果物の鮮度を自動判定しないため、ソース変更後はbuild→installの順に実行します。
-ビルド先の変更、cleanup、既存rootfsの更新は[make手順](doc/make-build-install.md)と
-[QEMU運用手順](doc/jupiter2-qemu-operations.md)を参照してください。
+same for build and install `K3_BUILD_DIR`、`KEYSTONE_BUILD_DIR`、`PREFIX`..
+`make install` will not automatically determine the freshness of the old commodities, so after the source change, execute it in the order of build→install.
+Changes to build destinations, cleanups, and existing rootfs[make](doc/en/make-build-install.md), , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
+[QEMU Operation Procedure](doc/en/jupiter2-qemu-operations.md)See
 
 <a id="status"></a>
-## 6. 既知の制約・不具合・検証状況
+<a id="6-既知の制約不具合検証状況"></a>
 
-- 2026年11月29日、Pico-ITX実機のBianbu起動でKeystone・OP-TEE・fTPM・Linux IMAの連携動作を確認しました。
-  確認時点のソースに `Keystone-optee-ftpm-ima-integration-v0` タグを付けています。
-  [Bianbu実機確認の記録](doc/jupiter2-ftpm-ima-bianbu.md#bianbu-hardware-result)
-- 試験用Imageとinitramfsによる実機試験では、測定ダイジェストから再計算したPCR 10が実測値と一致しました。
-  [試験用Imageでの実機結果](doc/jupiter2-ftpm-ima-hardware-test.md#4-pico-itx実機の結果)
-- 評価用の早期fTPM構成では、再起動するとfTPMのストレージ状態は失われます。
-- 実機では販売元版を含む参照RAM起動経路でU-Boot・UFS・Linux起動を確認しています。
-- KSB-073修正後は、実QEMUのLinux guestで提供hello二種を一律/混在PMP構成とCPU3/8で実行し、計8回の正常終了を確認しました。
-  修正前の同じ位置のload access fault・終了139もQEMUで再現しています。
-- これは全sample・全verification suite、修正版の実機hello、DMA隔離、attestation/sealingの一括合格ではありません。
-- QEMUの実機との差は[PMP・domain・周辺機器の不足一覧](doc/jupiter2-qemu-hardware-test-gaps.md)、
-  バグごとの修正・試験範囲は[不具合台帳](doc/keystone-bug-report.md)を参照してください。
-- LinuxのSstcとSMのM_TIMERは[共存方式](doc/keystone-sstc-coexistence.md)を使います。
-  過去のSstcを抑止する方針と、現在の実装を混同しないでください。
+## 6. Known limitations, issues, and verification status
+
+- On November 29, 2026, I confirmed the collaboration of Keystone, OP-TEE, fTPM, and Linux IMA by Bianbu of Pico-ITX real machine.
+  On the source at the time of confirmation `Keystone-optee-ftpm-ima-integration-v0` I have a tag.
+  [Bianbu Real-Time Check Record](doc/en/jupiter2-ftpm-ima-bianbu.md#bianbu-hardware-result)
+- In the actual machine test by the test image and initramfs, the PCR 10 recalculation from the measurement digest matches the actual metering value.
+  [Real-time test results in Image](doc/en/jupiter2-ftpm-ima-hardware-test.md#4-pico-itx実機の結果)
+- The premature fTPM configuration for evaluation will lose the storage state of fTPM when restarted.
+- In actual aircraft, U-Boot, UFS, and Linux are confirmed by the RAM startup route including the original version of the sales.
+- After KSB’s KSB’s KSB’s KSB’s KSB’s KSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s GSB’s
+  The same location of load access fault and ending 139 are reproduced in QEMU.
+- This is not a full-sample and full verification suite, a modified version of the actual machine hello, DMA isolate, attestation/sealing.
+- Difference with QEMU real machine[List of shortages of PMP, Propeller and Perioperative Equipment](doc/en/jupiter2-qemu-hardware-test-gaps.md)、
+  Bug fixes and test ranges[Bulletin](doc/en/keystone-bug-report.md)See
+- M_TIMER of Linux Sstc and SM[Collaborative method](doc/en/keystone-sstc-coexistence.md)..
+  Do not confuse the policy to suppress the previous Sstc and the current implementation.
 
 <a id="documents"></a>
-## 7. 詳細ドキュメント一覧
+<a id="7-詳細ドキュメント一覧"></a>
 
-| 用途 | ドキュメント |
+## 7. Detailed documentation
+
+| RECRUIT | Docs |
 | --- | --- |
-| ビルド全般・出力・install・変数 | [makeによるビルドと配置](doc/make-build-install.md) |
-| UART接続・PC端末設定 | [UART接続手順](doc/milkv-jupiter2-uart.md) |
-| 実機情報・CPU/メモリーの記録 | [実機調査](hardware/jupiter2/jupiter2-hardware-compatibility.md)、[インベントリ](hardware/jupiter2/jupiter2-hardware-inventory.json) |
-| バックアップ・Linux配置・NOR更新・復旧 | [実機導入手順](doc/milkv-jupiter2-stack-install.md)、[OpenSBI置換調査](doc/milkv-jupiter2-opensbi-replacement.md) |
-| RAM起動の操作・イメージ作成 | [RAM起動ガイド](doc/jupiter2-ram-boot-guide.md)、[準備・判断手順](doc/jupiter2-ram-boot-procedure.md) |
-| RAM起動したU-Bootから販売元Linuxを起動 | [販売元Linuxの一時起動手順](doc/jupiter2-vendor-linux-ram-boot.md) |
-| 参照FSBL/ESOS/RPMIの整合 | [開発記録](doc/jupiter2-reference-ram-boot-development.md)、[試験手順](doc/jupiter2-reference-ram-boot-tests.md) |
-| 実機hello試験 | [Keystoneアプリ試験](doc/jupiter2-keystone-app-test.md) |
-| QEMU/Bianbuの操作・共有・ゲストツール | [QEMU運用手順](doc/jupiter2-qemu-operations.md)、[guestコマンド](doc/keystone-guest-commands.md) |
-| samplesと既存examplesの関係 | [samples](samples/README.md)、[統合説明](doc/keystone-examples-integration.md)、[変更レビュー](doc/keystone-samples-change-review.md) |
-| 実guestの検証・検証範囲 | [verification](verifications/README.md)、[検証方法](doc/keystone-verification-methods.md)、[sampleの過去結果](samples/results.md) |
-| 混在PMP・粒度・UTM復帰 | [16/32 PMP](doc/jupiter2-heterogeneous-pmp-plan.md)、[PMP実機調査](doc/jupiter2-pmp-granularity-issue.md)、[KSB-073](doc/jupiter2-utm-host-access-issue.md) |
-| 容量削減・大容量EPM・タイマー・reset | [firmwareサイズ](doc/jupiter2-firmware-size-reduction.md)、[大容量EPM](doc/keystone-large-epm.md)、[Sstc共存](doc/keystone-sstc-coexistence.md)、[system reset](doc/keystone-system-reset.md) |
-| Eyrie/raw loader等の過去の修正 | [累積修正記録](doc/keystone-cumulative-changes.md)、[Eyrie入口問題](doc/keystone-eyrie-entry-build-id.md) |
-| 乱数SBI 3001 | [移植計画](doc/keystone-sbi-3001-plan.md)、[3方式設計](doc/keystone-sbi-3001-three-backends.md)、[実装記録](doc/keystone-sbi-3001-implementation.md)、[試験](verifications/random/README.md) |
-| attestation/sealing SBI 3002/3003 | [共通計画](doc/keystone-sbi-3002-3003-joint-plan.md)、[3003計画](doc/keystone-sbi-3003-plan.md)、[実装記録](doc/keystone-sbi-3002-3003-implementation.md)、[試験](verifications/crypto/README.md) |
-| 未移植機能・OP-TEE同居 | [移植計画](doc/keystone-porting-plan.md)、[Keystone・OP-TEE同居設計](doc/keystone-optee-coexistence-design.md) |
-| バグの追跡 | [不具合台帳](doc/keystone-bug-report.md) |
+| Build, output, install, variable | [Build and Place by make](doc/en/make-build-install.md) |
+| UART connection and PC terminal setting | [UART Connection Procedure](doc/en/milkv-jupiter2-uart.md) |
+| Recording actual machine information, CPU/memory | [Real-Time Survey](hardware/jupiter2/jupiter2-hardware-compatibility.md)、[Inventory](hardware/jupiter2/jupiter2-hardware-inventory.json) |
+| Backup, Linux placement, NOR update, recovery | [Introductory instructions](doc/en/milkv-jupiter2-stack-install.md)、[OpenSBI Replacement Survey](doc/en/milkv-jupiter2-opensbi-replacement.md) |
+| RAM startup operation and image creation | [RAM Startup Guide](doc/en/jupiter2-ram-boot-guide.md)、[Preparation and Judgment Procedure](doc/en/jupiter2-ram-boot-procedure.md) |
+| Launched the original Linux from U-Boot which started RAM | [Twisting instructions for the Linux source](doc/en/jupiter2-vendor-linux-ram-boot.md) |
+| FSBL/ESOS/RPMI | [RECRUIT](doc/en/jupiter2-reference-ram-boot-development.md)、[Test Procedure](doc/en/jupiter2-reference-ram-boot-tests.md) |
+| Real machine hello test | [Keystone App Testing](doc/en/jupiter2-keystone-app-test.md) |
+| QEMU/Bianbu | [QEMU Operation Procedure](doc/en/jupiter2-qemu-operations.md)、[Guest Commands](doc/en/keystone-guest-commands.md) |
+| Relationship between samples and existing examples | [samples](samples/README.md)、[Integration Description](doc/en/keystone-examples-integration.md)、[Changes](doc/en/keystone-samples-change-review.md) |
+| Verification and verification of real guest | [verification](verifications/README.md)、[QA Method](doc/en/keystone-verification-methods.md)、[Sample results](samples/results.md) |
+| Mixed PMP, Particle Size, UTM Restoration | [16/32 PMP](doc/en/jupiter2-heterogeneous-pmp-plan.md)、[PMP Real-Time Survey](doc/en/jupiter2-pmp-granularity-issue.md)、[KSB-073](doc/en/jupiter2-utm-host-access-issue.md) |
+| Reduced capacity, large capacity EPM, timer, reset | [Firm Size](doc/en/jupiter2-firmware-size-reduction.md)、[Large capacity EPM](doc/en/keystone-large-epm.md)、[Sstc Coexistence](doc/en/keystone-sstc-coexistence.md)、[system reset](doc/en/keystone-system-reset.md) |
+| Eyrie/raw loader | [cumulative correction record](doc/en/keystone-cumulative-changes.md)、[Eyrie Entrance Problem](doc/en/keystone-eyrie-entry-build-id.md) |
+| SBI 3001 | [Transplantation Plan](doc/en/keystone-sbi-3001-plan.md)、[3Mold design](doc/en/keystone-sbi-3001-three-backends.md)、[RECORD](doc/en/keystone-sbi-3001-implementation.md)、[Test](verifications/random/README.md) |
+| attestation/sealing SBI 3002/3003 | [Common Plan](doc/en/keystone-sbi-3002-3003-joint-plan.md)、[3003 Plan](doc/en/keystone-sbi-3003-plan.md)、[RECORD](doc/en/keystone-sbi-3002-3003-implementation.md)、[Test](verifications/crypto/README.md) |
+| Untransplanted function / OP-TEE do-it | [Transplantation Plan](doc/en/keystone-porting-plan.md)、[Keystone・OP-TEE](doc/en/keystone-optee-coexistence-design.md) |
+| Bug tracking | [Bulletin](doc/en/keystone-bug-report.md) |
 
-## ベンチマーク・技術仕様の資料
+<a id="ベンチマーク技術仕様の資料"></a>
 
-| 資料 | 内容 |
+## Materials for sintering and technical specifications
+
+| RECRUIT | RECRUIT |
 | --- | --- |
-| [Qwenのllama-bench手順](doc/llama-bench-jupiter2.md) | Jupiter2のX100で、CPU／RVV経路を使ってQwenの推論ベンチマークを実行します。1コアと8コアの測定条件を記載しています。 |
-| [Llama 2 7Bのベンチマーク手順](doc/llama-bench-4167-jupiter2.md) | llama.cpp Discussion #4167の条件に合わせ、F16・Q8_0・Q4_0でプロンプト処理とトークン生成を測定します。 |
-| [A100／IME2向けllama.cppベンチマーク](doc/llama-bench-a100-jupiter2.md) | IME2対応のllama.cppをビルドし、A100のIME2経路とX100のRVV経路を比較する手順です。 |
-| [Jupiter2の技術仕様・比較資料の出典](doc/milkv-jupiter2-specs-comparison-sources.md) | Jupiter2の仕様と比較スライドで使った数値・記述の出典をまとめた調査記録です。 |
+| [Qwen llama-bench procedure](doc/en/llama-bench-jupiter2.md) | In the X100 of Jupiter2, execute Qwen thrust using the CPU/ CVV path. The measurement condition of one and eight cores is described. |
+| [How to apply for Llama 2 7B](doc/en/llama-bench-4167-jupiter2.md) | llama.cpp: align with #4167 conditions to avoid prompting and generating the Tokens with F16, Q8_0, Q4_0. |
+| [llama.cpp for A100/IME2](doc/en/llama-bench-a100-jupiter2.md) | This is the procedure to compare the IME2 route and X100 'V' route of A100 by building llama.cpp compatible with IME2. |
+| [Source of technical specifications and comparison materials of Jupiter2](doc/en/milkv-jupiter2-specs-comparison-sources.md) | Jupiter2 is a survey record that summarizes the source of numbers and descriptions used by the slide. |

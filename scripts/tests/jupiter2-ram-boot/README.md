@@ -63,5 +63,5 @@ outputは新しいディレクトリを指定し、失敗ログも保持する�
 
 実SBI/SM/PMP/driver/SDK/Eyrie/sampleを実行し、モックは使用しない。
 必要なkernel・driver・RISC-V実行ライブラリー・sampleを含むinitramfsを準備してから実行する。
-[実行例、結果、検証範囲と全UART](../../../doc/jupiter2-utm-host-access-issue.md#6-実qemuでのsample回帰試験結果)を参照。
+[実行例、結果、検証範囲と全UART](../../../doc/ja/jupiter2-utm-host-access-issue.md#6-実qemuでのsample回帰試験結果)を参照。
 referenceケースのPASSは期待した旧版の失敗の再現成功であり、sample正常終了ではない。

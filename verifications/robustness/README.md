@@ -111,5 +111,5 @@ private seedはguestへ渡さず、ログにも出さない。
 5. 全planのcase台帳を実装と照合し、標準suiteへの実行統合を仕上げる。
 
 [ソース対応と検証限界](source-review.md)、[case台帳](cases.yaml)、
-[計画](../../doc/keystone-abnormal-concurrency-verification-plan.md)、
-[不具合台帳](../../doc/keystone-bug-report.md)も参照。
+[計画](../../doc/ja/keystone-abnormal-concurrency-verification-plan.md)、
+[不具合台帳](../../doc/ja/keystone-bug-report.md)も参照。

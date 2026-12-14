@@ -71,10 +71,14 @@ def package(args, temporary):
         copy_file(tools / name, bundle / 'tools' / name)
     copy_file(tools / 'README.md', bundle / 'README.md')
     # Keep linked operational documents together; no cross-build binaries on target.
-    for document in sorted((ROOT / 'doc').glob('*.md')):
-        copy_file(document, bundle / 'docs' / document.name)
-    for document in sorted((ROOT / 'doc').glob('*.json')):
-        copy_file(document, bundle / 'docs' / document.name)
+    docs = ROOT / 'doc'
+    for language in ('en', 'ja'):
+        for document in sorted((docs / language).glob('*.md')):
+            copy_file(document, bundle / 'docs' / language / document.name)
+    for pattern in ('*.json', '*.csv', 'evidence/**/*'):
+        for asset in sorted(docs.glob(pattern)):
+            if asset.is_file():
+                copy_file(asset, bundle / 'docs' / asset.relative_to(docs))
     if not args.firmware_only:
         kout = args.k3_build_dir / 'linux'
         kbuild = args.keystone_build_dir

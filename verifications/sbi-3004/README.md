@@ -83,7 +83,7 @@ callbackは短い観測処理に使い、enclaveのdestroy／run／resumeを再�
 現在はクラウドでK3 Image・Bianbu rootfsと対応driver／検証.koを用意し、on/offそれぞれ
 3 boot全suite・乱数7ケースと、通常trace=0のon/off全suiteをPASS確認済み。
 [hash付き結果](evidence/linux-on-off-results.json) と
-[提供offログの調査](../../doc/keystone-verification-off-log-followup.md) を参照。
+[提供offログの調査](../../doc/ja/keystone-verification-off-log-followup.md) を参照。
 提供環境の失敗とのartifact一致、実機・競合等の網羅確認は残る。
 
 ## timer区間が0回で失敗した場合
@@ -97,7 +97,7 @@ firmwareを更新する。パッケージだけの再buildでは直らない。
 ## Linux Sstcとの共存
 
 現在はLinuxにSstcを公開し、enclave実行中だけSTCEを無効化する方式。
-以前の全体抑止は [共存実装](../../doc/keystone-sstc-coexistence.md) で置き換えた。
+以前の全体抑止は [共存実装](../../doc/ja/keystone-sstc-coexistence.md) で置き換えた。
 通常timer区間に加え、guest timerをキャンセルした区間でも3回以上の中断を検査する。
 LinuxのRUN前／EXIT後のsleep/wakeupも確認する。現在のOCALL総数は11。
 `crypto/run-qemu.py --all --sstc on` と `--sstc off` の両方を実行する。

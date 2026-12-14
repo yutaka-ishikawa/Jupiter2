@@ -7,15 +7,15 @@
 
 - 実機では販売元OpenSBIを使うUSB RAM起動でUFS上のLinux起動を確認済み。別名の
   `Image-6.18.3-keystone` でもLinux起動とネットワーク接続を確認。
-  [RAM起動ガイド](../../doc/jupiter2-ram-boot-guide.md) · [実機起動記録](../../doc/jupiter2-ram-boot-procedure.md)
+  [RAM起動ガイド](../../doc/ja/jupiter2-ram-boot-guide.md) · [実機起動記録](../../doc/ja/jupiter2-ram-boot-procedure.md)
 - 実機の混在PMPはX100が16、A100が32エントリ。本移植では双方の16枠を使い、
   A100の追加16枠（エントリ16〜31）は無効のまま維持する。混在PMPのQEMU試験では
   全hartの起動とKeystoneサンプルが通った。同居QEMU試験でもKeystoneとOP-TEEの動作を確認済み。
   以下のドキュメントは移植時の記録。
-  [混在PMP対応記録](../../doc/jupiter2-heterogeneous-pmp-plan.md)
+  [混在PMP対応記録](../../doc/ja/jupiter2-heterogeneous-pmp-plan.md)
 - 通常ビルドの最終NOR用FITが271,903バイトだった。対象機と今回生成した
   FITで容量を再確認する。
-  [容量削減の測定結果](../../doc/jupiter2-firmware-size-reduction.md) · [実機用ビルド手順](../../doc/jupiter2-build-install-test.md)
+  [容量削減の測定結果](../../doc/ja/jupiter2-firmware-size-reduction.md) · [実機用ビルド手順](../../doc/ja/jupiter2-build-install-test.md)
 
 添付版には、同梱構成で実機の全hartが起動し、KeystoneとOP-TEEのサンプルが通ったとの記載がある。
 実機ログと試験時のビルド情報は未照合のため、下の比較表では実機起動の判定を未確認とする。
@@ -37,7 +37,7 @@
 生成SPLの設定から読む。採取ログを入力にするのは `FASTBOOT_LOG` を明示した場合。
 `20261124-165032/spl-fastboot.log` は過去の観測値の転記であり、過去のビルド記録に
 そのパスは現れない。NOR用bundleには対象機から採取した容量を別途渡す。
-[現行のビルド手順](../../doc/jupiter2-build-install-test.md)
+[現行のビルド手順](../../doc/ja/jupiter2-build-install-test.md)
 
 ## 別の実機への導入前に比較する項目
 
@@ -83,7 +83,7 @@ PMP CSR、実際に使用中の起動元、OP-TEEの動作はUARTや実機試験
 DTBのハッシュ差は、同じ起動段階の原本同士で確認し、差があれば
 `compatible`、hart、メモリ、予約領域を比較する。NORの容量差は対象機の
 `capacity_bytes` をbundle作成へ渡す。SPLの転送上限はNOR容量と別に記録する。
-[実機用ビルド手順](../../doc/jupiter2-build-install-test.md) · [NORへの導入と復旧](../../doc/milkv-jupiter2-opensbi-replacement.md)
+[実機用ビルド手順](../../doc/ja/jupiter2-build-install-test.md) · [NORへの導入と復旧](../../doc/ja/milkv-jupiter2-opensbi-replacement.md)
 
 ## 入力資料と記録の保存方針
 
@@ -229,7 +229,7 @@ uboot@210000 {
 
 その後、通常の `make opensbi` でBIN 270,248バイト、最終FIT 271,903バイトを確認した。
 導入時は今回生成した最終FITと対象機の実測区画容量を照合する。
-[サイズ削減調査](../../doc/jupiter2-firmware-size-reduction.md)
+[サイズ削減調査](../../doc/ja/jupiter2-firmware-size-reduction.md)
 
 ### 2. OpenSBIへ最初に渡されるDTBとroot compatible
 
@@ -258,13 +258,13 @@ root compatibleは `spacemit,k3`。対象機のOpenSBIへの引き渡しを確�
 実機ログでX100が16、A100が32エントリと確認された。初期版ではA100のPMP設定が
 `-2` を返し、CPU起動に失敗した。現在の通常SMビルドは `KEYSTONE_PMP_PROFILE=mixed`
 を既定とする。対象機では全hartのPMP読戻しとLinuxのオンラインCPU数を確認する。
-[実機ログと修正候補の試験](../../doc/jupiter2-heterogeneous-pmp-plan.md)
+[実機ログと修正候補の試験](../../doc/ja/jupiter2-heterogeneous-pmp-plan.md)
 
 ### 4. Sstcと固定オンラインポリシー
 
 工場出荷側のLinuxはSstcを利用している。現在はLinuxのSstcを維持し、
 enclave/Eyrie実行中だけstimecmpを退避してSTCEを無効化、SM用MTIMERを設定する
-[共存方式](../../doc/keystone-sstc-coexistence.md) に変更した。ISA情報からsstcを削除しない。
+[共存方式](../../doc/ja/keystone-sstc-coexistence.md) に変更した。ISA情報からsstcを削除しない。
 実機でもSM用のMTIMERドライバ・DT・周波数・割込み配線の確認が必要で、共存動作は未確認。
 
 Keystone構成ではhart STOP/SUSPENDを拒否するため、工場出荷側と同じCPU hotplug・
@@ -302,10 +302,10 @@ Keystone構成ではhart STOP/SUSPENDを拒否するため、工場出荷側と�
 - [Keystoneのビルド定数](../../keystone/sm/tools/k3_rv64_compile_audit.py)
 - [Keystoneプラットフォーム定数](../../keystone/sm/src/platform/spacemit_k3/platform.h)
 - [PMP情報の検査](../../opensbi/include/sbi/k3_pmp_partition_evidence.h)
-- [Eyrie入口の修正](../../doc/keystone-eyrie-entry-build-id.md)
-- [システム終了の修正](../../doc/keystone-system-reset.md)
+- [Eyrie入口の修正](../../doc/ja/keystone-eyrie-entry-build-id.md)
+- [システム終了の修正](../../doc/ja/keystone-system-reset.md)
 
 ## Zkr乱数拡張の追加調査
 
 公式資料・K3 CPU定義・実機情報からZkrの利用可能性は確認できていない。
-[調査結果と実機での確定方法](../../doc/jupiter2-zkr-investigation.md)を参照。
+[調査結果と実機での確定方法](../../doc/ja/jupiter2-zkr-investigation.md)を参照。

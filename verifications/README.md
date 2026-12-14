@@ -99,7 +99,7 @@ echo "exit=$?"
 スクリプトがprocfs/sysfsをマウントし、必要なモジュールをロードする。
 Keystoneプロファイルの既定起動引数には `cma=512M@4G-16G` を含む。
 256 MiB試験の前提として `grep Cma /proc/meminfo` で512 MiB予約を確認する。
-詳細は [大容量EPM](../doc/keystone-large-epm.md) を参照。
+詳細は [大容量EPM](../doc/ja/keystone-large-epm.md) を参照。
 
 SBIエラー応答9件、STOP専用試験、2 MiB/256 MiBの各パッケージを2周しOCALL往復、
 PMP参照拒否、明示的DESTROYの全成功と `exit=0` を確認する。
@@ -131,7 +131,7 @@ bash run-guest.sh --data-only
 STOPの11 OCALL、通常／timer取消し区間の中断、host sleep/wakeup、crypto、
 2/256 MiBのedgecallとPMP参照拒否を含む。
 [hash付き結果](sbi-3004/evidence/linux-on-off-results.json) と
-[提供offログとの切り分け](../doc/keystone-verification-off-log-followup.md)を参照。
+[提供offログとの切り分け](../doc/ja/keystone-verification-off-log-followup.md)を参照。
 
 提供された環境のoff失敗は新規環境では再現せず、artifact照合が残る。
 全hart固定実行、migration、競合、全エラー経路、実機固有の動作は網羅していない。
@@ -141,35 +141,35 @@ QEMUの成功を実機での成功とは扱わない。以前の模擬試験の�
 CIもビルド検査のみで、システムゲストの試験結果を代用しない。
 
 256 MiB版のCREATEが100003で失敗した場合は
-[TOR PMPの原因とファームウェア修正](../doc/keystone-tor-pmp.md)を参照。
+[TOR PMPの原因とファームウェア修正](../doc/ja/keystone-tor-pmp.md)を参照。
 
 Eyrieの物理マップ修正を含む更新履歴と実ゲストでの到達段階は
-[累積修正記録](../doc/keystone-cumulative-changes.md)を参照。
+[累積修正記録](../doc/ja/keystone-cumulative-changes.md)を参照。
 
 SBI 3001の [検証手順](random/README.md) を追加した。run-all.shは現在選択中の方式の
 正常系を実行する。3方式と異常系を別々に起動する試験は
 `python3 verifications/random/run-qemu-matrix.py` をホストから使う。
-[実装記録と実行状況](../doc/keystone-sbi-3001-implementation.md) も参照。
+[実装記録と実行状況](../doc/ja/keystone-sbi-3001-implementation.md) も参照。
 
 3002/3003正常系と再起動の試験は [crypto手順](crypto/README.md) に従い、
 `--crypto qemu-dev` で明示的に起動します。既定unavailable試験のPASSと区別してください。
 
 STOPの追加試験・source確認・未実行範囲は [SBI 3004](sbi-3004/README.md) を参照。
 
-Linux SstcとSM M_TIMERの共存試験は [設計・手順](../doc/keystone-sstc-coexistence.md) を参照。
+Linux SstcとSM M_TIMERの共存試験は [設計・手順](../doc/ja/keystone-sstc-coexistence.md) を参照。
 自動runnerは `--sstc on`（既定）／`--sstc off` を指定できる。3004の現在の専用試験は
 11 OCALL、通常timer区間とguest timer取消し区間、host sleep/wakeupを含む。
 
 package展開は `extract-package.sh` がlocal snapshotの長さ・checksum・gzipを検査して実施する。
 makeselfのpipe/dd短読取り経路を避ける。SMの模擬処理ではない。
-[offログ調査と実Linux on/off結果](../doc/keystone-verification-off-log-followup.md) を参照。
+[offログ調査と実Linux on/off結果](../doc/ja/keystone-verification-off-log-followup.md) を参照。
 
 FID 4000（multimem）の登録・照会・解放と拡張CREATE 2006は
 [sbi-4000/README.md](sbi-4000/README.md)を参照。
 `run-all.sh`にも含まれる。paging/hash/cryptoの検証とは別である。
 
 今後作成する単一機能異常・同FID競合・複数機能間競合・障害注入コードは
-[異常系・競合検証計画](../doc/keystone-abnormal-concurrency-verification-plan.md)を参照。
+[異常系・競合検証計画](../doc/ja/keystone-abnormal-concurrency-verification-plan.md)を参照。
 将来の配置/targetは計画であり、現在実装済みの実行コマンドとは区別する。
 
 上記の新規異常・競合clientはCで作成し、C++ SDK classを直接使わず既存driver ABIとC libraryを利用する計画。

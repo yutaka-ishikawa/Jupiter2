@@ -77,4 +77,4 @@ help:
 	@echo 'make optee-coexist JOBS=20   Build the OP-TEE Core, coexistence TA and RV64 libteec'
 	@echo 'make optee-coexist-test     Generate boot.dtb, boot-pmp16*.dtb and coexist.cpio (OPTEE_CLIENT_OUT overrides client path)'
 	@echo 'make ftpm-ima JOBS=20      Build the fTPM TA, supplicant and IMA test kernel/guest program'
-	@echo 'Stop QEMU/unmount rootfs before install-keystone. See doc/make-build-install.md.'
+	@echo 'Stop QEMU/unmount rootfs before install-keystone. See doc/en/make-build-install.md.'

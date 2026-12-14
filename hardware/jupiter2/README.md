@@ -20,7 +20,7 @@
 新規の `captures/` の採取資料は既定でGitの追跡対象外。QEMUの生成DTBと比較用DTSは
 `.build-k3/dtb-compare/` に置く。
 
-[DTBの採取とQEMUとの差分確認](../../doc/jupiter2-qemu-hardware-test-gaps.md#8-実機dtbを基準にqemuの再現範囲を調べる)
+[DTBの採取とQEMUとの差分確認](../../doc/ja/jupiter2-qemu-hardware-test-gaps.md#8-実機dtbを基準にqemuの再現範囲を調べる)
 
 
 ## 使用する実機との照合
@@ -66,7 +66,7 @@ QEMUの同居用DTBは、QEMUモデルで実装されているデバイスとOpe
 初回は `make build JOBS=20 && make install` を実行する。RAM容量・hart数など
 QEMUの起動設定だけが異なる場合は、`qemu.conf` を変更して `make run` を実行する。
 FITの入力を入れ替えた場合はDTB抽出を再実行する。実機RAMブート用FITを作る場合は
-[RAM起動手順](../../doc/jupiter2-ram-boot-procedure.md) のパッケージ生成コマンドで、
+[RAM起動手順](../../doc/ja/jupiter2-ram-boot-procedure.md) のパッケージ生成コマンドで、
 `--fsbl`、`--uboot-itb`、`--esos-itb`、`--configuration`、
 `--esos-configuration`、`--board` を `--vendor-profile` に置き換えられる。
 OpenSBIのバイナリ、実行時確保サイズ、SPL転送上限は同手順で確認した値を渡す。
@@ -85,13 +85,13 @@ CPU型、PMPの粒度、対応デバイス自体が異なる場合は、該当�
    ボードや起動構成が変わった場合は、Linuxに渡されたDTBも再採取し、
    `captures/<新しい採取ID>/running.dtb` に保存する。以前の採取記録は保持する。
 3. 入力を変更した場合、または生成物がまだない場合は、上の抽出スクリプトを実行し、用途に応じて再生成する。
-   - **実機RAM起動**では [実機用ビルド手順書](../../doc/jupiter2-build-install-test.md#ram-boot-images) の
+   - **実機RAM起動**では [実機用ビルド手順書](../../doc/ja/jupiter2-build-install-test.md#ram-boot-images) の
      参照ビルダー `scripts/build-jupiter2-reference-ram-boot.py` を実行する。
      ガイドに従って `fw_dynamic.itb` から `fw_dynamic.bin` を抽出し、
      対応する `esos.itb` と一緒に指定する。参照ビルダーは固定ソースから
      FSBLとU-Bootを再ビルドし、選択した構成に対応するDTBを含む統合FITを作る。
      販売元のFSBL・U-Bootを入力として使う手順は
-     [RAM起動手順](../../doc/jupiter2-ram-boot-procedure.md) を参照する。
+     [RAM起動手順](../../doc/ja/jupiter2-ram-boot-procedure.md) を参照する。
    - **実機LinuxのDTBを加工する場合**は、Linuxへ渡すボード用DTBを入力に
      `scripts/prepare-jupiter2-keystone-linux-dtb.py --input <元DTB> --output <新DTB>`
      を使う。統合FIT内のファームウェア向けDTBとは起動段階が異なる。
@@ -99,6 +99,6 @@ CPU型、PMPの粒度、対応デバイス自体が異なる場合は、該当�
      適合を確認したDTBにOpenSBIドメインを設定し、
      `scripts/prepare-k3-qemu-optee-dtb.py --optee-first <入力DTB> <新boot.dtb>`
      で同居設定を生成する。このスクリプトの入力にはOpenSBIドメインの定義が必要。
-     [実機DTBとの照合手順](../../doc/jupiter2-qemu-hardware-test-gaps.md#8-実機dtbを基準にqemuの再現範囲を調べる)
+     [実機DTBとの照合手順](../../doc/ja/jupiter2-qemu-hardware-test-gaps.md#8-実機dtbを基準にqemuの再現範囲を調べる)
 
 生成先には新しい出力名を指定し、使用した入力のSHA-256と出力を対応付ける。

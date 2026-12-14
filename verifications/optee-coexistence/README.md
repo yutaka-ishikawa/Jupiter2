@@ -53,7 +53,7 @@ supplicantのTA検索先（例 `/lib/optee_armtz`）へ配置する。Keystone�
 
 この試験の範囲はTA呼出し、OCALLで中断したEnclaveの復帰、資源の解放。
 PMPの隔離や遷移時の故障試験は
-[同居設計の受入試験](../../doc/keystone-optee-coexistence-design.md#7-受入試験)で扱う。
+[同居設計の受入試験](../../doc/ja/keystone-optee-coexistence-design.md#7-受入試験)で扱う。
 
 ## K3 QEMUでの16枠PMP試験
 
@@ -93,7 +93,7 @@ python3 verifications/crypto/run-qemu.py --sstc on \
 全16 hartの初期値と、Linux起動後に同じhartでOP-TEEへ切り替えてLinuxへ復帰したときの
 アドレス・サイズ・権限を、UARTの `retarget CSR` 行から確認する。
 `manifest.json` の `geu_pmp` に枠番号と往復を確認したhartを記録する。
-[配置の方針](../../doc/jupiter2-coexistence-16-pmp-plan.md#状態別pmpアドレスの定義先)
+[配置の方針](../../doc/ja/jupiter2-coexistence-16-pmp-plan.md#状態別pmpアドレスの定義先)
 
 ### 枠14のDCIUとUTMの切替
 
@@ -167,7 +167,7 @@ OP-TEEは `CFG_TEE_CORE_NB_CORE=16 CFG_NUM_THREADS=16` とし、検証用TAを
 `EARLY_TA_PATHS` で組み込む。DTBでは全16 hartを有効にし、MPXYのチャネル
 `0x1000`〜`0x100f` を設定する。`opensbi,config` の `heap-size` は
 `<0x40000>` とする。eFuseモデルとドメインMMIOの条件は
-[移植計画](../../doc/jupiter2-optee-ftpm-porting-plan.md)を参照。
+[移植計画](../../doc/ja/jupiter2-optee-ftpm-porting-plan.md)を参照。
 
 `optee-16-hart-init.c` をRV64向け `libteec.a` に静的リンクし、
 上記のinitramfs手順で `/init` に配置する。カーネルは
@@ -187,7 +187,7 @@ UARTの `PASS: parallel OP-TEE TA calls on all 16 CPUs` は全子プロセスが
 初回取得にはGitHubへのアクセスが必要。
 別の場所にある場合は `make optee-coexist-test OPTEE_CLIENT_OUT=実際のパス` を使う。
 `dtc` とRV64クロスコンパイラが必要。
-[設定変数の一覧](../../doc/make-build-install.md#設定変数)
+[設定変数の一覧](../../doc/ja/make-build-install.md#設定変数)
 
 ```sh
 make build JOBS=20

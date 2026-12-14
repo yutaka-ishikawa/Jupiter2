@@ -99,7 +99,7 @@ python3 verifications/random/run-qemu-matrix.py
    検証モジュールも再ビルドし、古いモジュールは取り外すかゲストを再起動してください。
 
 暗号乱数の統計的品質、実機TRNG/PRNGのseed・reseed、安全な所有権、DMA隔離は検証対象外です。
-詳細と実施済み／未実施の区別は [実装記録](../../doc/keystone-sbi-3001-implementation.md) を参照してください。
+詳細と実施済み／未実施の区別は [実装記録](../../doc/ja/keystone-sbi-3001-implementation.md) を参照してください。
 
 ## FAIL時の確認
 
@@ -125,9 +125,9 @@ FAILだけではSMの実装不具合とは断定できません。
 これはログパーサーだけの試験であり、QEMU/SM統合試験の代用にはしません。
 
 `scause=0xf`、障害アドレス `0x3ffdfff0`、callbacks=0で停止する場合は、
-[SDK memsetの自己再帰修正](../../doc/keystone-sdk-string-recursion.md) を参照し、
+[SDK memsetの自己再帰修正](../../doc/ja/keystone-sdk-string-recursion.md) を参照し、
 SDKとrandom.keを再ビルドしてください。
 
 `run-qemu-matrix.py --sstc on|off` でhost timer profileも選べる（既定on）。
 乱数7ケースの検査であり、単独実行では3004のtimer共存suiteを代替しない。
-全suiteは [Sstc共存手順](../../doc/keystone-sstc-coexistence.md) を参照。
+全suiteは [Sstc共存手順](../../doc/ja/keystone-sstc-coexistence.md) を参照。

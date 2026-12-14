@@ -63,7 +63,7 @@ EDGE_VERIFY_PACKAGE=build/guest-256/edgecall.ke bash run-guest.sh --data-only
 ```
 
 単一出力先でビルド設定を切り替える際はcleanして作り直す。
-大容量の前提は [EPM・CMAの設定](../../doc/keystone-large-epm.md) を参照。
+大容量の前提は [EPM・CMAの設定](../../doc/ja/keystone-large-epm.md) を参照。
 256 MiB設定はその容量のEPMでSM実行する試験であり、全256 MiBをenclaveから
 読み書きするメモリ診断ではない。
 

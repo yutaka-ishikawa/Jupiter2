@@ -142,7 +142,8 @@ class InstallToolsTest(unittest.TestCase):
         out = self.work / 'full'
         self.invoke(BUILD, *args, '--output', out)
         self.assertTrue((out / 'bundle/modules/6.18-test/extra/keystone-driver.ko').is_file())
-        self.assertTrue((out / 'bundle/docs/milkv-jupiter2-stack-install.md').is_file())
+        for language in ('en', 'ja'):
+            self.assertTrue((out / 'bundle/docs' / language / 'milkv-jupiter2-stack-install.md').is_file())
         self.assertTrue((out / 'bundle/README.md').is_file())
         moved = self.work / 'standalone'
         shutil.copytree(out / 'bundle', moved)

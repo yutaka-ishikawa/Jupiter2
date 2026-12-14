@@ -46,4 +46,4 @@ KSB-027を修正。不正requestで先に状態変更・host復帰してUNKNOWN_
 SMはRUN/RESUMEごとに独立のMTIMER期限を設定し、guestのUINT64_MAX要求で取り消させない。
 host timer状態はhartのscratch、guest絶対期限はSM thread metadataで保持する。
 STOP/EXITでhostの比較値・STCE・MTIE・必要な保留STIPを復元する。
-[共存設計・検証限界](../../doc/keystone-sstc-coexistence.md) を参照。
+[共存設計・検証限界](../../doc/ja/keystone-sstc-coexistence.md) を参照。

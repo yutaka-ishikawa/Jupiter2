@@ -31,7 +31,7 @@ as unverified; compilation alone is not a guest PASS.
 
 # Keystone bug report maintenance
 
-Maintain [doc/keystone-bug-report.md](doc/keystone-bug-report.md) as the ongoing
+Maintain [doc/ja/keystone-bug-report.md](doc/ja/keystone-bug-report.md) as the ongoing
 Keystone-related bug register. When a new SDK, Eyrie, SM, driver or integration
 bug is discovered, add an entry even before fixing it. Use the next stable
 KSB-NNN ID; do not renumber or reuse existing IDs. Record affected sources,

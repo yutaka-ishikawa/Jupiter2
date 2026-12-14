@@ -119,4 +119,4 @@ for path in "${paths[@]}"; do
         printf '一時退避した旧ファイルを削除しました: %s\n' "${saved[$path]}"
     fi
 done
-printf 'OS files installed for %s. Generate or update initramfs using docs/milkv-jupiter2-stack-install.md.\n' "$release"
+printf 'OS files installed for %s. Generate or update initramfs using docs/en/milkv-jupiter2-stack-install.md.\n' "$release"

@@ -125,7 +125,7 @@ hardware provider、実機boot/DMA隔離、部分的capability故障注入、全
 
 ## __stack_chk_guard / __stack_chk_failでlinkできない場合
 
-[KSB-025](../../doc/keystone-bug-report.md) の修正を取得してください。
+[KSB-025](../../doc/ja/keystone-bug-report.md) の修正を取得してください。
 Linux用verifier archiveをnative eappへ流用していたbuild設定を修正し、
 `libkeystone-verifier-eapp.a` を別に生成するようにしました。
 最終linkだけに-fno-stack-protectorを付けても、旧archive内の参照は消えません。
@@ -146,7 +146,7 @@ eappの機械語が変わるので、crypto metadataも再生成・installする
 
 ## 初期のgp相対アクセスで負のVAへpage faultする場合
 
-[KSB-026](../../doc/keystone-bug-report.md) のnative起動コード修正を取得してください。
+[KSB-026](../../doc/ja/keystone-bug-report.md) のnative起動コード修正を取得してください。
 CRTなしでmainへ直接入るとgpが未初期化ですが、GNU linkerの緩和はgp相対アクセスを生成します。
 SDKの専用入口 `keystone_eapp_start` がgpを設定してからmainを呼ぶように変更しました。
 リンク指定は `-Wl,-u,keystone_eapp_start,-e,keystone_eapp_start` です。
@@ -168,7 +168,7 @@ python3 scripts/tests/test-keystone-native-entry.py
 
 `run-qemu.py --all` の既定は `--sstc on`。従来経路は `--sstc off` で検査する。
 両方の結果を残すには `--logs results/sstc-on` / `--logs results/sstc-off` のように分ける。
-rootからの完全なコマンドは [共存手順](../../doc/keystone-sstc-coexistence.md) を参照。
+rootからの完全なコマンドは [共存手順](../../doc/ja/keystone-sstc-coexistence.md) を参照。
 `--all` はhost timer profileとSstc確認表示も検査する。
 
 ### 試験モジュールのBTF検証で失敗する場合
