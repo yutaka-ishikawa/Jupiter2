@@ -380,7 +380,7 @@ OP-TEEのみをビルドする場合は、手順1の前に `export JUPITER2_MEAS
 
    上記で作ったRV64 dev kitを使って署名済みfTPM TAをビルドします。静的リンク版 `tee-supplicant` も
    ビルドし、両方を `jupiter2-ftpm.tar` にまとめます。
-   `jupiter2-ftpm.tar` は後で第4.1節で他のファイルと一括で実機にコピーするため、ここではリンク先の最初のビルド用スクリプトだけを実行してください。
+   `jupiter2-ftpm.tar` は後で導入ガイドの第1節に従って他のファイルと一括で実機にコピーするため、ここではリンク先の最初のビルド用スクリプトだけを実行してください。
 
 3. [USB RAM起動用bundleの作成（第1.7節）](doc/jupiter2-build-install-test.md#ram-boot-bundle)
 
@@ -405,7 +405,8 @@ python3 scripts/build-jupiter2-install-image.py --linux-only --output "$OUT_NOR_
 成果物は `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` です。
 後続手順でも同じ変数名で出力先を参照します。`--linux-only` ではNOR区画容量の指定は不要です。
 fTPM TA・`tee-supplicant`、Linux用DTBを含む転送物は第3.9節を確認し、
-第4.1節から実機への配置、第4.4節でUSB RAM起動に進みます。
+実機への配置は導入ガイドに従い、第4.4節でUSB RAM起動に進みます。
+[Jupiter2 実機へのインストール](doc/jupiter2-hardware-install.md)
 
 NORへ書き込んで起動する場合は、対象実機の区画容量を使う既存の手順を参照してください。
 [実機用ビルド手順の第2章「NOR導入用のbundle」](doc/jupiter2-build-install-test.md#nor-bundle) ·
@@ -418,9 +419,9 @@ NORへ書き込んで起動する場合は、対象実機の区画容量を使�
 
 | 生成先 | 生成箇所・用途・転送先 |
 | --- | --- |
-| `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` | 3.8節で作成。Linux Image、対応モジュール、Keystoneドライバー、アプリの配布用。4.1節でJupiter2実機へ転送し、4.2〜4.3節で配置します。 |
-| `.build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar` | 3.7節の手順2で作成。fTPM TAと `tee-supplicant` を収録。4.1節でJupiter2実機の `$HOME/deploy/tmp/` に転送し、4.2〜4.3節でinitrdに組み込みます。 |
-| `$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb` | 3.7節の手順1で生成。`microsoft,ftpm` 入りのLinux用DTB。4.1節でJupiter2実機へ転送し、4.3節で配置します。 |
+| `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` | 3.8節で作成。Linux Image、対応モジュール、Keystoneドライバー、アプリの配布用。導入ガイド第1節で実機へ転送し、第3〜4節で配置します。 |
+| `.build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar` | 3.7節の手順2で作成。fTPM TAと `tee-supplicant` を収録。導入ガイド第1節で実機の `$HOME/deploy/tmp/` に転送し、第2・4節でinitrdに組み込みます。 |
+| `$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb` | 3.7節の手順1で生成。`microsoft,ftpm` 入りのLinux用DTB。導入ガイド第1節で実機へ転送し、第4節で配置します。 |
 | `$OUT_RAM_BOOT/release/images/FSBL.bin` と `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb` | 3.7節の手順1で生成。USB RAM起動用のFSBLと統合FIT。4.4節でUSB転送用の開発PCから同じビルドの2ファイルを対で実機へ転送します。 |
 | `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` と `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | 別の開発PCからUSB転送する場合に3.7節の手順3で作成。4.4節でUSB転送用の開発PCへコピー・展開し、FSBLとFITを使います。 |
 
@@ -476,17 +477,6 @@ fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを�
 第3.9節の成果物を使って配置します。手順は次の導入ガイドに従い、
 実機への配置が完了したら第4.4節のUSB RAM起動へ進みます。
 [Jupiter2 実機へのインストール](doc/jupiter2-hardware-install.md)
-
-### 4.1 成果物を実機へ転送する
-
-開発PCからbundle、fTPM関連ファイル、Linux用DTBを実機に転送します。
-[導入ガイド第1節「開発PCから実機へのパッケージコピー」](doc/jupiter2-hardware-install.md#1-開発pcから実機へのパッケージコピー)
-
-### 4.2 Linux・モジュール・sampleを配置する
-
-実機でfTPMのファイルを準備し、Linuxモジュール・Keystoneドライバー・sampleを配置します。
-[導入ガイド第2節「fTPMのインストール」](doc/jupiter2-hardware-install.md#2-ftpmのインストール) ·
-[第3節「カーネルモジュールのインストール」](doc/jupiter2-hardware-install.md#3-カーネルモジュールのインストール)
 
 ### 4.3 早期fTPM登録用のinitrdとLinux用DTBを配置する
 
