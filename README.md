@@ -203,6 +203,16 @@ QEMUが生成したDTBやDTSは `.build-k3/dtb-compare/` に置きます。
 <a id="phase-build"></a>
 ## 3. フェーズ2：開発PCでのビルド
 
+| 目的 | 手順 |
+| --- | --- |
+| **標準構成を実機でUSB RAM起動する** | **3.1 → 3.2 → 3.7 → 3.8 → 第4章** |
+| QEMUで動作確認する | 3.1 → 3.2 → 3.6 |
+
+標準手順では、第3.2節の `make build` が成功したら第3.3〜3.5節の個別ビルドを省略し、
+第3.7節へ進みます。実機用OpenSBIは、第3.7節から参照する実機用ビルド手順の第1.4節で作ります。
+第3.9節は、第4章へ進む前に転送物を確認するための一覧です。
+第3.10節ではMeasured Bootの既定設定を説明します。
+
 ### 3.1 cloneと依存ツールのインストール
 
 以下はUbuntu 24.04等のAPT系開発PCで実行します。
@@ -254,7 +264,7 @@ export CROSS_COMPILE=/opt/riscv/bin/riscv64-linux-gnu-
 Linuxの配置に使う通常bundleは `$OUT_NOR_BUNDLE/bundle.tar.gz` にあります。
 [実機向けビルド手順](doc/jupiter2-build-install-test.md)
 
-### 3.2 開発用の全体ビルドと出力先（任意）
+### 3.2 全体ビルドと出力先
 
 ```bash
 make build JOBS=20
@@ -263,9 +273,7 @@ make build JOBS=20
 QEMU、OpenSBI＋SM、Linuxとmodules、SDK/Eyrie、Keystone driver、sample群、
 乱数・暗号の各profile、verificationプログラムと検証用modulesをビルドします。
 
-**`make build` が正常に完了していれば、3.2〜3.5節のビルドは完了済みです。**
-3.2節の `make build` の再実行と、3.3節の `make firmware`、3.4節の `make keystone`、
-3.5節の `make samples` の個別実行は省略できます。
+**`make build` が正常に完了していれば、3.3〜3.5節の個別ビルドは省略できます。**
 QEMUで試験する場合は3.6節へ、実機用のOP-TEE・fTPM・同梱FITと配布bundleを作る場合は3.7〜3.8節へ進みます。
 **このコマンドではQEMU試験、実機への配置、RAM用統合FITの作成、NOR書き込みは行いません。**
 
@@ -284,9 +292,8 @@ QEMUで試験する場合は3.6節へ、実機用のOP-TEE・fTPM・同梱FITと
 ### 3.3 OpenSBI＋Keystone SMのビルド
 
 OpenSBI＋Keystone SMだけをビルドする場合は、次を実行します。
-実機用だけを作る場合は3.2節を省き、ここでOpenSBIを用意してから3.4節へ進めます。
-3.7節から参照する実機用ビルド手順の第1.4節でも`make opensbi`を実行するため、
-そこでOpenSBIを用意する場合はこの節を省けます。
+標準構成の実機用FITでは、第3.7節から参照する実機用ビルド手順の第1.4節で
+`make opensbi` を実行します。
 
 ```bash
 make firmware JOBS=20
