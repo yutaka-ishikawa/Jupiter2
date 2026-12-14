@@ -93,7 +93,7 @@ python3 scripts/build-jupiter2-reference-ram-boot.py \
 出力先は未作成のディレクトリを指定する。
 生成したrelease/imagesのFSBLと統合FITを対で使い、[RAM起動ガイド](jupiter2-ram-boot-guide.md)の手順で起動する。
 NORへの書き込みは行わない。
-Linux起動後は[アプリ試験第6章](jupiter2-keystone-app-test.md#6-ドライバーとhello二種を試験する実機linux)に従い、
+Linux起動後は[Keystoneアプリ試験手順](jupiter2-keystone-app-test.md#6-ドライバーとhello二種を試験する実機linux)に従い、
 onlineが0-15であることを確認してから実行する。
 
 ```bash

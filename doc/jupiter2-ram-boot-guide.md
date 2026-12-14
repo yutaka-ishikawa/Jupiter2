@@ -116,7 +116,7 @@ UARTで次を確認する。
 2. OpenSBIへの引渡しを経てU-Bootの=>へ到達。
 3. U-Bootの入出力がserialであること。
 
-Keystone SM入りFITでの試験順序は[Keystoneアプリ試験手順](jupiter2-keystone-app-test.md)を参照する。
+Keystone SM入りFITでLinuxを起動した後のアプリ試験は[Keystoneアプリ試験手順](jupiter2-keystone-app-test.md)を参照する。
 
 この操作はflash/eraseを送らない。ファームウェア内部の自動保存までUSBコマンドだけで
 保証するものではなく、ビルダーはDDR情報保存・FSBL更新等を無効化している。
@@ -183,7 +183,7 @@ setenv ima_args ima_ftpm=1 ima_hash=sha256
 ### 5.2 Keystoneのみ
 
 KeystoneのみのFITで起動した場合は、通常のinitrdとKeystone用のDTBを使う。
-[Keystone用Linux DTBの準備](jupiter2-keystone-app-test.md#2-別名の試験用linux-dtbを作る開発pc)
+[Keystone用Linux DTBの準備](milkv-jupiter2-stack-install.md#linux用dtbを配置する)
 
 ```text
 setenv fdtfile k3-pico-itx-keystone.dtb
@@ -394,7 +394,7 @@ OP-TEE TAを試験する。Pico-ITXでは `hello` と `hello-native` の合格�
 
 販売元OpenSBIでLinuxが起動したことと、SM/Enclaveが動くことは別の段階。
 提供Linux用DTBには、SMのM-only mailboxページ内の直接controllerが有効な不整合があった。
-[Keystone実機アプリ試験手順](jupiter2-keystone-app-test.md)で別名DTBを準備し、
+[Linux用DTBの配置手順](milkv-jupiter2-stack-install.md#linux用dtbを配置する)で別名DTBを準備し、
 販売元版でDT変更を確認してから、SM入りOpenSBIへ差し替えて同じLinuxを起動する。
 その後にdriver、hello.ke、hello-native.keを順番に検証する。
 元DTBやenv_k3.txtを置換せず、PMP保護を緩和して進めない。

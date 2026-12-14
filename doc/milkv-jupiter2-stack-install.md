@@ -234,7 +234,17 @@ Imageまたはinitrdに含まれることを確認する。
 
 Keystoneのみの試験では実機向けに準備した`k3-pico-itx-keystone.dtb`を使う。
 既存OpenSBIで新Linuxを起動する第1段階でも、そのファームウェアに適合するDTBを選ぶ。
-[Keystone用DTBの作成と配置](jupiter2-keystone-app-test.md#2-別名の試験用linux-dtbを作る開発pc)
+開発PCで対象実機のLinux用DTBを入力に、別名で生成する。
+`BASE_LINUX_DTB` は採取済みの入力DTBのパスを設定する。
+
+```bash
+python3 scripts/prepare-jupiter2-keystone-linux-dtb.py \
+  --input "${BASE_LINUX_DTB:?対象実機のLinux用DTBを指定してください}" \
+  --output "$PWD/k3-pico-itx-keystone.dtb"
+```
+
+生成したDTBを実機に転送し、U-Bootの `dtb_dir` に対応する
+`/boot/` 配下のディレクトリへ元のDTBと別名で配置する。
 
 OP-TEE入りのFITでは、同じFITビルドから生成したLinux用DTBを使う。
 以下は第1.5節の`$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb`を

@@ -537,7 +537,7 @@ sudo head -n 10 /sys/kernel/security/ima/ascii_runtime_measurements
 ### 4.6 Keystone sampleを実行する
 
 実機Linuxでkernel release、オンラインCPU、対応driverと`/dev/keystone_enclave`を確認し、
-[アプリ試験第6章](doc/jupiter2-keystone-app-test.md)の直接コマンドでhello二種を一つずつ実行します。
+[Keystoneアプリ試験手順](doc/jupiter2-keystone-app-test.md)の直接コマンドでhello二種を一つずつ実行します。
 今回の配置先は次です。
 
 ```text
@@ -611,7 +611,7 @@ buildとinstallには同じ`K3_BUILD_DIR`、`KEYSTONE_BUILD_DIR`、`PREFIX`を�
 | RAM起動の操作・イメージ作成 | [RAM起動ガイド](doc/jupiter2-ram-boot-guide.md)、[準備・判断手順](doc/jupiter2-ram-boot-procedure.md) |
 | RAM起動したU-Bootから販売元Linuxを起動 | [販売元Linuxの一時起動手順](doc/jupiter2-vendor-linux-ram-boot.md) |
 | 参照FSBL/ESOS/RPMIの整合 | [開発記録](doc/jupiter2-reference-ram-boot-development.md)、[試験手順](doc/jupiter2-reference-ram-boot-tests.md) |
-| SM用DTB・実機hello試験 | [SM起動・アプリ試験](doc/jupiter2-keystone-app-test.md) |
+| 実機hello試験 | [Keystoneアプリ試験](doc/jupiter2-keystone-app-test.md) |
 | QEMU/Bianbuの操作・共有・ゲストツール | [QEMU運用手順](doc/jupiter2-qemu-operations.md)、[guestコマンド](doc/keystone-guest-commands.md) |
 | samplesと既存examplesの関係 | [samples](samples/README.md)、[統合説明](doc/keystone-examples-integration.md)、[変更レビュー](doc/keystone-samples-change-review.md) |
 | 実guestの検証・検証範囲 | [verification](verifications/README.md)、[検証方法](doc/keystone-verification-methods.md)、[sampleの過去結果](samples/results.md) |

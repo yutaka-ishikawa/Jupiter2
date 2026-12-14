@@ -1179,7 +1179,7 @@ QEMU guest統合はこの報告に含まない。再現操作は[RAM起動ガイ
 - 検証範囲：実DTBを実fdtputで変更して全ノード・プロパティを照合。
   新しいDTホスト試験6件で有効利用者の拒否、元ファイル保持、他ノード保持、再実行を確認。
   実機追記：別名DTB（148457 bytes）のloadとLinux起動を利用者が確認。SM版Linuxは8 CPUのみ起動し、helloはKSB-071に関連する受付条件で停止。hello二種の成功と同じ実機DTを使うQEMU統合は未検証。
-  [SM起動からアプリ試験までの手順](jupiter2-keystone-app-test.md)に段階と判定を記載。
+  [RAM起動手順](jupiter2-ram-boot-guide.md)と[アプリ試験](jupiter2-keystone-app-test.md)を参照。
 
 ### KSB-071: X100/A100のPMP数混在を16個固定の移植処理が拒否
 

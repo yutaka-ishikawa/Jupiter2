@@ -127,8 +127,7 @@ SBI/PMP/CSRのモックや本体関数を抜き出した試験は追加しない
 
 ### 段階3：実機でRAM起動し、16 CPUを確認
 
-[RAM起動ガイド](jupiter2-ram-boot-guide.md)と
-[SM起動・アプリ試験手順](jupiter2-keystone-app-test.md)に従い、修正版の統合FITをRAMへ転送する。
+[RAM起動ガイド](jupiter2-ram-boot-guide.md)に従い、修正版の統合FITをRAMへ転送する。
 修正版試験のためにNORを書き換えない。元のイメージとログを保持する。
 
 UARTで全HartのPMP検証成功とSM初期化を確認した後、Linux上で確認する。
@@ -218,8 +217,8 @@ SMがなお拒否する場合は `admission denied:` の具体的な理由を採
 
 実機では従来と同じ参照RAMブート作成スクリプトへ、今回ビルドしたOpenSBIのraw binを渡す。
 販売元版vendor-releaseと区別した新しい出力ディレクトリを使う。
-[SM起動・アプリ試験](jupiter2-keystone-app-test.md)のビルドとRAM起動手順に従い、
-Linux側のonlineが0-15になってからhelloへ進む。
+[実機用ビルド手順](jupiter2-build-install-test.md#ram-boot-images)と[RAM起動ガイド](jupiter2-ram-boot-guide.md)に従う。
+Linux側のonlineが0-15になってから[hello試験](jupiter2-keystone-app-test.md)へ進む。
 
 
 ### QEMU追加試験の実測結果
