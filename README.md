@@ -624,3 +624,12 @@ buildとinstallには同じ`K3_BUILD_DIR`、`KEYSTONE_BUILD_DIR`、`PREFIX`を�
 | attestation/sealing SBI 3002/3003 | [共通計画](doc/keystone-sbi-3002-3003-joint-plan.md)、[3003計画](doc/keystone-sbi-3003-plan.md)、[実装記録](doc/keystone-sbi-3002-3003-implementation.md)、[試験](verifications/crypto/README.md) |
 | 未移植機能・OP-TEE同居 | [移植計画](doc/keystone-porting-plan.md)、[Keystone・OP-TEE同居設計](doc/keystone-optee-coexistence-design.md) |
 | バグの追跡 | [不具合台帳](doc/keystone-bug-report.md) |
+
+## ベンチマーク・技術仕様の資料
+
+| 資料 | 内容 |
+| --- | --- |
+| [Qwenのllama-bench手順](doc/llama-bench-jupiter2.md) | Jupiter2のX100で、CPU／RVV経路を使ってQwenの推論ベンチマークを実行します。1コアと8コアの測定条件を記載しています。 |
+| [Llama 2 7Bのベンチマーク手順](doc/llama-bench-4167-jupiter2.md) | llama.cpp Discussion #4167の条件に合わせ、F16・Q8_0・Q4_0でプロンプト処理とトークン生成を測定します。 |
+| [A100／IME2向けllama.cppベンチマーク](doc/llama-bench-a100-jupiter2.md) | IME2対応のllama.cppをビルドし、A100のIME2経路とX100のRVV経路を比較する手順です。 |
+| [Jupiter2の技術仕様・比較資料の出典](doc/milkv-jupiter2-specs-comparison-sources.md) | Jupiter2の仕様と比較スライドで使った数値・記述の出典をまとめた調査記録です。 |
