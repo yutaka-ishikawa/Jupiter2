@@ -386,7 +386,7 @@ OP-TEEのみをビルドする場合は、手順1の前に `export JUPITER2_MEAS
 
    別の開発PCからUSB転送する場合は、第1.5節で作ったFSBLとFITを `ram-boot-bundle.tar.gz` にまとめます。
    ここではリンク先の最初のbundle作成用スクリプトだけを実行してください。
-   第4.1節の転送作業で、このtarとSHA-256ファイルをUSB転送用の開発PCにコピーします。
+   第4.4節の転送作業で、このtarとSHA-256ファイルをUSB転送用の開発PCにコピーします。
    実機には、第4.4節で展開済みのFSBLとFITをUSBで転送します。
 
 ### 3.8 USB RAM起動で使うLinux配布bundleを作る
@@ -418,11 +418,11 @@ NORへ書き込んで起動する場合は、対象実機の区画容量を使�
 
 | 生成先 | 生成箇所・用途・転送先 |
 | --- | --- |
-| `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` | 3.8節で作成。Linux Image、対応モジュール、Keystoneドライバー、アプリの配布用。4.1節でJupiter2実機へ転送し、4.2節で配置します。 |
-| `.build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar` | 3.7節の手順2で作成。fTPM TAと `tee-supplicant` を収録。4.1節でJupiter2実機のホームディレクトリへ転送し、4.3節でinitrdに組み込みます。 |
+| `$OUT_NOR_BUNDLE/bundle.tar.gz` と `$OUT_NOR_BUNDLE/bundle.tar.gz.sha256` | 3.8節で作成。Linux Image、対応モジュール、Keystoneドライバー、アプリの配布用。4.1節でJupiter2実機へ転送し、4.2〜4.3節で配置します。 |
+| `.build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar` | 3.7節の手順2で作成。fTPM TAと `tee-supplicant` を収録。4.1節でJupiter2実機の `$HOME/deploy/tmp/` に転送し、4.2〜4.3節でinitrdに組み込みます。 |
 | `$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb` | 3.7節の手順1で生成。`microsoft,ftpm` 入りのLinux用DTB。4.1節でJupiter2実機へ転送し、4.3節で配置します。 |
 | `$OUT_RAM_BOOT/release/images/FSBL.bin` と `$OUT_RAM_BOOT/release/images/ram-boot-keystone.itb` | 3.7節の手順1で生成。USB RAM起動用のFSBLと統合FIT。4.4節でUSB転送用の開発PCから同じビルドの2ファイルを対で実機へ転送します。 |
-| `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` と `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | 別の開発PCからUSB転送する場合に3.7節の手順3で作成。4.1節でUSB転送用の開発PCへコピーし、展開したFSBLとFITを4.4節で使います。 |
+| `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz` と `$OUT_RAM_BUNDLE/ram-boot-bundle.tar.gz.sha256` | 別の開発PCからUSB転送する場合に3.7節の手順3で作成。4.4節でUSB転送用の開発PCへコピー・展開し、FSBLとFITを使います。 |
 
 開発PCのリポジトリルートで、ビルド時に設定した出力先を使ってファイルの存在を確認します。
 別の開発PCからUSB転送する場合は、`OUT_RAM_BUNDLE` に第3.7節の手順3で使った出力先も設定します。
@@ -472,87 +472,27 @@ fTPM・IMA用の `initrd.img-<release>-ftpm-ima` は、上記のファイルを�
 <a id="phase-deploy"></a>
 ## 4. フェーズ3：実機への配置と起動確認
 
-標準構成では、3.9節の成果物を使って、**転送・展開 → Linuxの配置 → initrdの生成とDTBの配置 → USB RAM起動**の順に進めます。
-実機上で生成するのは、配置したLinuxに対応するfTPM・IMA用initrdです。
+フェーズ1のバックアップを開発PCにも保存済みであることを確認し、
+第3.9節の成果物を使って配置します。手順は次の導入ガイドに従い、
+実機への配置が完了したら第4.4節のUSB RAM起動へ進みます。
+[Jupiter2 実機へのインストール](doc/jupiter2-hardware-install.md)
 
 ### 4.1 成果物を実機へ転送する
 
-フェーズ1のバックアップを開発PCにも保存済みであることを確認します。
-開発PCでリポジトリのルートに移動し、`OUT_NOR_BUNDLE` と `OUT_RAM_BOOT` に3.9節の出力先を指定します。
-`JUPITER2_SSH` は実機へのSSH接続先に置き換えます。転送先の `$HOME` は実機側のログインユーザーのものです。
-
-| 転送するもの | Jupiter2実機上のコピー先 |
-| --- | --- |
-| `bundle.tar.gz`、`bundle.tar.gz.sha256` | `$HOME/tmp/` |
-| `k3-pico-itx-keystone-optee.dtb` | `$HOME/tmp/` |
-| `jupiter2-ftpm.tar` | `$HOME/` |
-| リポジトリの `scripts/jupiter2-ftpm-initramfs/` | `$HOME/tmp/jupiter2-ftpm-initramfs/` |
-
-```bash
-JUPITER2_SSH=user@jupiter2
-ssh "$JUPITER2_SSH" 'mkdir -p "$HOME/tmp"' &&
-scp "${OUT_NOR_BUNDLE:?通常bundleの出力先を設定してください}/bundle.tar.gz" \
-    "$OUT_NOR_BUNDLE/bundle.tar.gz.sha256" \
-    "${OUT_RAM_BOOT:?RAM起動用FITの出力先を設定してください}/release/images/k3-pico-itx-keystone-optee.dtb" \
-    "${JUPITER2_SSH}:tmp/" &&
-scp .build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar "${JUPITER2_SSH}:" &&
-scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:tmp/"
-```
-
-`FSBL.bin` と `ram-boot-keystone.itb` はUSB転送用の開発PCに置きます。ビルドしたPCから転送する場合は
-`$OUT_RAM_BOOT/release/` を使います。別のPCから転送する場合は、そのPCに `ram-boot-bundle.tar.gz` と
-対応するSHA-256ファイルをコピーし、検証して展開した `release/` を使います。
-[別の開発PCでの展開手順](doc/jupiter2-build-install-test.md#ram-boot-bundle)
+開発PCからbundle、fTPM関連ファイル、Linux用DTBを実機に転送します。
+[導入ガイド第1節「開発PCから実機へのパッケージコピー」](doc/jupiter2-hardware-install.md#1-開発pcから実機へのパッケージコピー)
 
 ### 4.2 Linux・モジュール・sampleを配置する
 
-Jupiter2実機のLinux上で、`$HOME/tmp` の通常bundleのSHA-256を照合して `$HOME/tmp/bundle/` に展開します。
-
-```bash
-(
-    cd "$HOME/tmp" || exit
-    sha256sum -c bundle.tar.gz.sha256 || exit
-    if [[ -e bundle || -L bundle ]]; then
-        printf '展開先が既に存在します %s/bundle\n' "$PWD" >&2
-        exit 1
-    fi
-    tar -xzf bundle.tar.gz
-)
-```
-
-展開先が既にある場合の手順と、展開後の事前検査は導入手順を参照してください。
-[bundleの展開と事前検査](doc/milkv-jupiter2-stack-install.md#4-bundleの転送と事前検査)
-
-実機の起動パーティションが `/boot` から参照できることを確認し、一括配置を実行します。
-
-```bash
-BUNDLE="$HOME/tmp/bundle"
-cat "$BUNDLE/kernelrelease.txt"
-findmnt -T /boot
-sudo bash "$BUNDLE/tools/install-linux.sh"
-```
-
-`<release>` は `kernelrelease.txt` の値です。Imageと設定は `/boot/Image-<release>-keystone` と
-`/boot/config-<release>-keystone`、モジュールとKeystoneドライバーは `/lib/modules/<release>/`、
-hello二種は `/opt/keystone/<release>/` に配置されます。
-上書き・バックアップの確認、配置先と失敗時の確認方法は導入手順第6章に記載しています。
-[Linuxとアプリの配置](doc/milkv-jupiter2-stack-install.md#6-新linuxとアプリを追加配置する)
+実機でfTPMのファイルを準備し、Linuxモジュール・Keystoneドライバー・sampleを配置します。
+[導入ガイド第2節「fTPMのインストール」](doc/jupiter2-hardware-install.md#2-ftpmのインストール) ·
+[第3節「カーネルモジュールのインストール」](doc/jupiter2-hardware-install.md#3-カーネルモジュールのインストール)
 
 ### 4.3 早期fTPM登録用のinitrdとLinux用DTBを配置する
 
-4.2節の通常bundleの配置が済んだら、以下の順に進めます。
-
-1. [早期登録ファイルの配置](doc/jupiter2-ftpm-ima-bianbu.md#2-bianbuのinitramfsに早期起動処理を追加する)の案内に従って実機でfTPMのtarを展開し、続けて次のスクリプトを実行してinitramfsフックを配置します。
-   1つ目のスクリプトによる転送は第4.1節で完了しています。
-2. bundleと配置済みImage・config・ドライバーを照合し、必要なら旧 `/boot/config-<release>` を
-   バックアップしてから `mkinitramfs` で `/boot/initrd.img-<release>-ftpm-ima` を生成し、TA・supplicant・フックの実行ファイル・fTPMモジュールが含まれることを確認します。
-   **この構成では通常の「新kernel用initrdを生成する」工程は省きます。**
-   [早期登録用initrdの生成と確認](doc/jupiter2-ftpm-ima-bianbu.md#build-ftpm-ima-initrd)
-3. `$HOME/tmp/k3-pico-itx-keystone-optee.dtb` を、U-Bootが読む `/boot/` 以下のDTBディレクトリに配置します。
-   既存の `dtb_dir` が `spacemit/6.18.3-generic` なら、配置先は `/boot/spacemit/6.18.3-generic/` です。
-   [実機用DTBの配置](doc/milkv-jupiter2-stack-install.md#linux用dtbを配置する)
-
-復旧用に従来のImage・initrd・DTBを保持します。
+実機でImage・カーネル設定・Linux用DTBを配置し、fTPM・IMA用initrdを生成します。
+起動ファイルの容量確認と退避も同じ手順で行います。
+[導入ガイド第4節「initramfsの設定と起動ファイルの配置」](doc/jupiter2-hardware-install.md#4-initramfsの設定と起動ファイルの配置)
 
 ### 4.4 同梱FITでBianbuをUSB RAM起動する
 
@@ -581,11 +521,27 @@ UARTのU-Bootで新しいLinux Image、早期登録用initrd、同梱FITに対�
 標準名のOP-TEE用DTBを指定した起動コマンド生成ツールは、この引数を既定で付加します。
 [USB RAM起動ガイドの開始位置](doc/jupiter2-ram-boot-guide.md#ram-boot-start)
 
-### 4.5 Linux IMAとfTPMの連携を確認する
+<a id="45-linux-imaとftpmの連携を確認する"></a>
+### 4.5 起動後の最初の試験：PCRとLinux IMAを確認する
 
-LinuxでOP-TEEドライバーの初期化と、IMA初期化前のfTPM登録成功を確認します。
-`/dev/tpmrm0` に対する `tpm2_getrandom` でfTPMの応答を確認し、IMA測定ログと
-SHA-256バンクのPCR 10を測定前後で照合します。
+USB RAM起動後、Keystoneサンプルを実行する前に、Jupiter2実機のLinuxで確認します。
+
+```bash
+cat /proc/cmdline
+sudo dmesg | grep -Ei 'ima:|TPM-bypass'
+sudo tpm2_pcrread -T device:/dev/tpmrm0 sha256:0,1,2,3,4,5,6,7,8,9,10
+sudo head -n 10 /sys/kernel/security/ima/ascii_runtime_measurements
+```
+
+- **早期fTPM登録**。起動引数に `ima_ftpm=1 ima_hash=sha256` があり、ログに
+  `fTPM preparation completed before IMA initialization` が出ます。
+  `TPM-bypass` が出ている場合は、IMA初期化時のfTPM登録を確認します。
+- **Measured Boot**。標準構成のSHA-256バンクではPCR 0・1・8・9が非ゼロで、
+  PCR 2〜7はゼロです。PCR 10だけが非ゼロなら、ブート測定ログの再生は確認できていません。
+- **Linux IMA**。測定ログにPCR 10の `boot_aggregate` があり、PCR 10が非ゼロです。
+  PCR 10を厳密に検証する場合は、IMAイベントを順にextendして再計算した値と読み出し値を照合します。
+
+[測定対象とPCR割り当て](doc/jupiter2-linux-measured-boot.md) ·
 [実機での起動と連携確認](doc/jupiter2-build-install-test.md#linux-imaとftpmの連携を確認する)
 
 ### 4.6 Keystone sampleを実行する

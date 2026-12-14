@@ -6,7 +6,7 @@ Keystone・OP-TEE・fTPM・Linux IMAを実機のUSB RAM起動で確認するた�
 
 ## 1. 開発PCから実機へのパッケージコピー
 
-リポジトリルートから、実機のログインユーザーの `$HOME/deploy/tmp/` にアーカイブを、
+リポジトリルートから、実機のログインユーザーの `$HOME/deploy/tmp/` にアーカイブとLinux用DTBを、
 `$HOME/deploy/jupiter2-ftpm-initramfs/` にフックのファイルを転送します。
 `OUT_NOR_BUNDLE` はREADME第3.8節で作ったLinux配布bundleの出力先に合わせます。
 
@@ -15,15 +15,17 @@ Keystone・OP-TEE・fTPM・Linux IMAを実機のUSB RAM起動で確認するた�
     set -eu
     : "${JUPITER2_SSH:?実機のSSH接続先を user@host 形式で設定してください}"
     OUT_NOR_BUNDLE="${OUT_NOR_BUNDLE:-$PWD/work/jupiter2-release-20261213-155217}"
+    : "${OUT_RAM_BOOT:?第3.7節のRAM起動用出力先を設定してください}"
     ssh "$JUPITER2_SSH" 'mkdir -p "$HOME/deploy/tmp" "$HOME/deploy/saved_boot"'
     scp .build-k3/optee-hardware/ftpm/jupiter2-ftpm.tar "${JUPITER2_SSH}:deploy/tmp/"
     scp -r scripts/jupiter2-ftpm-initramfs "${JUPITER2_SSH}:deploy/"
     scp "$OUT_NOR_BUNDLE/bundle.tar.gz" "$OUT_NOR_BUNDLE/bundle.tar.gz.sha256" \
+        "$OUT_RAM_BOOT/release/images/k3-pico-itx-keystone-optee.dtb" \
         "${JUPITER2_SSH}:deploy/tmp/"
 )
 ```
 
-USB転送には同じビルドのFSBLとFITを使用します。Linux用DTBは別途配置します。
+USB転送には同じビルドのFSBLとFITを使用します。Linux用DTBは第4節で配置します。
 [READMEの成果物一覧](../README.md#39-実機用イメージのまとめ)
 
 ## 2. fTPMのインストール
@@ -86,10 +88,27 @@ BUNDLE="$BUNDLE_DIR/bundle"
 )
 ```
 
+第4.6節の試験で使うKeystoneサンプルも同じbundleから配置します。
+
+```bash
+(
+    set -eu
+    KREL=$(cat "${BUNDLE:?第3節でBUNDLEを設定してください}/kernelrelease.txt")
+    case "$KREL" in ''|.|..|*[!A-Za-z0-9._+-]*) exit 1;; esac
+    sudo install -d -- "/opt/keystone/$KREL"
+    sudo install --backup=numbered -m 0755 -- \
+        "$BUNDLE/apps/hello.ke" "$BUNDLE/apps/hello-native.ke" "/opt/keystone/$KREL/"
+)
+```
+
+[README第4.6節「Keystone sampleを実行する」](../README.md#46-keystone-sampleを実行する)
+
 ## 4. initramfsの設定と起動ファイルの配置
 
 実機で `findmnt -T /boot` と `lsblk -o PATH,PARTUUID,MOUNTPOINTS` を実行し、
 `/boot` がU-Bootの `load` が参照する起動パーティションであることを確認します。
+以下の `LINUX_DTB_DIR` はU-Bootの `dtb_dir` に合わせます。
+例は `dtb_dir=spacemit/6.18.3-generic` の場合です。
 `df -h /boot "$HOME/deploy"` で両方の空きを確認します。退避先は `/boot` と別の
 ファイルシステムに置きます。稼働中のファイル更新なので、作業中は再起動しません。
 
@@ -153,6 +172,10 @@ BUNDLE="$BUNDLE_DIR/bundle"
         return 1
     }
 
+    LINUX_DTB_DIR="${LINUX_DTB_DIR:-/boot/spacemit/6.18.3-generic}"
+    LINUX_DTB=k3-pico-itx-keystone-optee.dtb
+    test -s "$DEPLOY/tmp/$LINUX_DTB"
+    test -d "$LINUX_DTB_DIR"
     sudo cmp -- "$BUNDLE/modules/$KREL/extra/keystone-driver.ko" \
         "/lib/modules/$KREL/extra/keystone-driver.ko"
     test -x /etc/initramfs-tools/hooks/jupiter2-ftpm
@@ -168,6 +191,7 @@ BUNDLE="$BUNDLE_DIR/bundle"
     grep -E '/tpm_ftpm_tee[.]ko([.](gz|xz|zst))?$' <<< "$listing"
     put_boot_file "$BUNDLE/linux/Image" "/boot/Image-$KREL-keystone" 0644
     put_boot_file "$workdir/initrd" "/boot/initrd.img-$KREL-ftpm-ima" 0600
+    put_boot_file "$DEPLOY/tmp/$LINUX_DTB" "$LINUX_DTB_DIR/$LINUX_DTB" 0644
     sudo sync
 )
 ```
