@@ -137,3 +137,89 @@ GNU ハッシュ形式で比較。トレースは K3_PMP_BOOT_TRACE。数値は 
    hart 再開、設定失敗時にも保護を維持する。DMA 保護が未確認なら実機での分離合格としない。
 4. 各ビルドで RW 開始、実行範囲、ヒープ余裕と最終 ITB を記録し、上記制約内であることを確認する。
    比較用に CREATE、RUN、Edge Call の時間と TLS の遅延・帯域を記録する。
+
+## 6. 確認項目別のコード一覧と追加仕様
+
+§5 の番号に対応する。既存コードは Jupiter2 の `11f2593` を基準とし、外部の
+TLS サンプルだけは RISC-V の `097081c` を参照する。**新規**は作成予定のファイル名。
+以下は検証計画であり、プール対応の実装・試験結果はまだない。
+
+### 6.1 既存コードと流用範囲
+
+| §5 | 確認対象 | 既存ソース | 利用方法と限界 |
+|---|---|---|---|
+| 1 | 生成・終了・破棄 | [lifecycle.c](../../verifications/robustness/workers/lifecycle.c)、[client.c](../../verifications/robustness/common/client.c) | CREATE から DESTROY までの呼び出しと異常時の判定を流用。プール用の要求形式と割り当て結果の照合を追加する |
+| 1、3 | 並行実行、異常終了 | [coordinator.c](../../verifications/robustness/coordinator.c)、[run-guest.sh](../../verifications/robustness/run-guest.sh) | 子プロセス起動、期限監視、終了状態の回収を流用。並行生成の同期点と強制終了後の回収確認は新規 |
+| 2、4 | ホストからの読み出し拒否、Edge Call | [host.cpp](../../verifications/edgecall/guest/host.cpp)、[eapp.c](../../verifications/edgecall/guest/eapp.c)、[edgecall_pmp_probe.c](../../verifications/edgecall/kernel/edgecall_pmp_probe.c) | カーネルの EPM 読み出し拒否と UTM 対照試験、およびバイナリ OCALL の往復を流用。従来の EPM アドレス取得方法はプール向けに更新する |
+| 2、3 | PMP 初期化と hart 起動 | [run_pmp_hsm_smoke.py](../../scripts/tests/jupiter2-ram-boot/run_pmp_hsm_smoke.py)、[pmp-hsm-smoke.S](../../scripts/tests/jupiter2-ram-boot/pmp-hsm-smoke.S) | 起動時の PMP 読み戻しと HSM による S-mode 到達を確認。実行中の再開と EPM 切り替えは別途確認する |
+| 3、4 | TLS 通信と性能 | RISC-V の [check.sh](https://github.com/yutaka-ishikawa/RISC-V/blob/097081c/poc2/tls_sample/check.sh)、[host.c](https://github.com/yutaka-ishikawa/RISC-V/blob/097081c/poc2/tls_sample/host.c)、[enclave.c](https://github.com/yutaka-ishikawa/RISC-V/blob/097081c/poc2/tls_sample/enclave.c) | 展開先で `sh check.sh .`。双方向転送、証明書の名前不一致、通信条件不一致と計測値を確認。TLS 単体の成功だけでは同時実行の証拠にならない |
+| 3 | OP-TEE | [host.cpp](../../verifications/optee-coexistence/host.cpp)、[ta/entry.c](../../verifications/optee-coexistence/ta/entry.c) | TA の INCREMENT 呼び出しと戻り値照合を流用。元のホストは Keystone も起動するため、TLS 並行試験では TA 側の呼び出しだけを別プロセスに分ける |
+| 3 | fTPM と IMA | [ftpm-smoke.c](../../scripts/tests/jupiter2-ftpm-smoke.c)、[ftpm-ima.c](../../scripts/tests/jupiter2-ftpm-ima.c)、[検証用 Python](../../scripts/tests/jupiter2-ftpm-ima-verify.py)、[QEMU 起動](../../scripts/tests/jupiter2-ftpm-ima-qemu.sh) | GetRandom の単体試験と、計測前後の PCR 10・IMA ログの照合を流用。early と late の期待値を分ける。既存の単独起動結果を共存試験の代用にしない |
+| 4 | ファームウェア生成 | [build_keystone_sm.sh](../../scripts/build_keystone_sm.sh)、[build_opensbi_link.sh](../../scripts/build_opensbi_link.sh)、[比較基準 CSV](../keystone-epm-opensbi-sizes.csv) | SM オプション記録、ELF・BIN 生成、トラップベクタ整列確認を流用。最終 ITB と実行時の余裕は別に計測する |
+
+### 6.2 新規確認コードの仕様
+
+以下の相対パスは `verifications/epm-pool/` 配下とする。実際のドライバ、OpenSBI、SM、
+EApp を通す。割り当て関数を試験側に複製したり、PMP の読み戻しを模擬したりしない。
+試験専用ビルドでは SM が要求総量、開始ブロック、個数、世代、状態遷移、消去検査の成否を
+記録する。秘密データ、鍵、メモリ内容は出力しない。試験機能を出荷用ビルドから除外する。
+
+#### §5-1　割り当てと回収
+
+| ID・新規ソース | 入力・操作 | 合格条件 |
+|---|---|---|
+| A1 `allocation.c` | 最小テストイメージを使用し、管理分を含む要求総量を 4 MiB の前後 1 ページと境界値、256 MiB、256 MiB + 1 ページに設定。各回で破棄する | 順に 1、1、2、64 ブロック、上限超過は拒否。先頭番号は個数の倍数。全域解放後に全域を再取得できる |
+| A2 `allocation.c` | 64 MiB × 4 を先頭順に確保。別々の試行で 0・2 番目、または 1・2 番目（0 起算）を解放し、128 MiB を要求。対照として 0・1 番目を解放する | 飛び地と非整列の連続空きでは ENOMEM、対照では先頭 0 で成功。生存中の ID、位置、内容は不変。管理表に 4 個分の枠がない環境では前提不足を報告する |
+| A3 `race.c` | 128 MiB を一つ確保し、残る 128 MiB に対して独立した 2 プロセスが同期して同時要求。両結果を回収するまで成功側を保持する | 管理枠に余裕がある条件で成功は 1 件のみ。他方は ENOMEM。二重 DESTROY と再割り当て後の旧 ID は拒否し、新所有者に影響しない |
+| A4 `reclaim.c`、`eapp/marker.c` | 既知の試験パターンを書き、通常終了、生成途中の失敗、ホストの強制終了を個別に試す。SM が解放直前に丸め分を含む全域を検査する | 全域ゼロ確認後のみ再利用できる。再ロードで上書きされた先頭ページだけを見て合格にしない。消去未確認時は隔離し再割り当てしない |
+
+#### §5-2　並列動作と分離
+
+- **P1　`parallel.c`、`eapp/owner.c`**　A を処理中に保ち、別 hart で B を生成・実行・破棄・再生成する。
+  A と B が保持する固有の試験値と進捗を照合する。世代付き ID、hart、RUN 入退場の共通時刻を記録し、
+  実行区間の重なり、A の継続、B の再生成、同一 ID の二重 RUN 拒否を確認する。
+- **P2　`check-pmp.py`、`kernel/pool_probe.c`**　起動、RUN、Edge Call、RESUME、STOP、OP-TEE 遷移、
+  hart 再開で実 CSR 読み戻しを §2 の表と比較する。16 枠と 32 枠の hart を入れ替えて試す。
+  自分の EPM と UTM の許可、ホストからの EPM 拒否、A から B の EPM・UTM へのアクセス拒否を
+  専用の試験領域で確認する。拒否時の例外、対象、操作と保護対象の不変を照合し、単なる停止は不合格とする。
+- **P3　`kernel/dma_probe.c`**　実機の対象 DMA マスターと IOPMP 設定を記録する。
+  専用の非保護バッファで正方向の転送を確認後、予約済み試験 EPM への読み書きの拒否を確認する。
+  完了状態、保護違反記録、送受信先の不変を照合する。未対応マスターは未検証と明記する。
+  QEMU だけで実機 DMA 分離の合格判定を出さない。
+
+#### §5-3　共存と障害復旧
+
+- **C1　`coexist.sh`、`ta-client.c`**　同一起動中に TLS のサーバとクライアントを起動し、
+  通信中に TA の増分検査、fTPM コマンド、IMA 計測対象ファイルの初回読み出しを行う。
+  fTPM をカーネルが使用中なら Linux TPM インターフェースを使い、TA の直接オープンと競合させない。
+  計測前に試験用プロセスを起動しておき、区間中の全 IMA イベントを記録する。
+  各操作の開始終了が通信区間と重なり、両端の受信結果、TA 戻り値、TPM 応答、
+  early 構成での PCR 10 の再計算結果が一致すれば合格。late は別起動の対照試験とする。
+- **C2　`recovery.c`、`check-pmp.py`**　タイマー割り込み、プロセス異常終了、
+  hart 停止・再開、試験ビルドでの PMP 更新失敗を個別に発生させる。P2 の読み戻しと A4 の回収を確認する。
+  復元不能なら隔離を確認し、その起動で試験を続けない。保護解除、二重割り当て、無記録のタイムアウトは不合格。
+
+#### §5-4　容量と性能
+
+- **M1　`firmware-size.py`**　入力は同じビルドの ELF、BIN、最終単独 ITB、UART ログ、ビルド設定。
+  ELF のセクションとシンボルから §4 の空き、RW 開始、静的末尾を求める。実行総量とヒープ残量は UART から取得する。
+  RW 開始が 0x40000 を超える、実行範囲が 1 MiB を超える、単独 ITB が 393,216 bytes を超える場合は現配置で不合格。
+  ヒープは起動時と負荷時の最小空きを分け、割り当て失敗を検出する。未取得の値を推定で補わない。
+- **M2　`bench.cpp`、`eapp/echo.c`**　単調時計で SDK 初期化から FINALIZE 完了まで、
+  空の EApp の RUN から復帰まで、固定長 Edge Call の往復を別々に測る。
+  ウォームアップ後の回数、転送長、中央値、95 パーセンタイルと失敗数を CSV に出す。
+  TLS は既存の 1,024 bytes × 100 往復に加え、1 byte、65,537 bytes、最大 16 MiB を測定する。
+  RTT/2 と双方向バイト数から帯域を再計算し表示精度内で照合する。比較条件は CPU、周波数、
+  ビルド設定、EPM サイズを記録する。現行版で起動不能な条件は比較不能として残す。
+
+### 6.3 実行と記録
+
+既存の [Makefile](../../verifications/Makefile) の guest、kernel-modules に組み込み、
+新規 `run-guest.sh` で A1〜M2 のゲスト試験を選択する。ホスト側の新規 `run.py` は
+成果物と UART を回収して P2、M1 の解析を行う。既存の [run-all.sh](../../verifications/run-all.sh)
+は K3 ゲスト内で既存経路の回帰に使う。同スクリプトの 256 MiB は追加メモリ指定なので、
+総量 256 MiB のプール全域試験には A1 を使う。既存オプションでプローブを省略した場合も分離合格に数えない。
+
+結果は試験 ID、環境、コミット、設定、期待値、実測値、判定、ログの所在を 1 ケース 1 行で保存する。
+合格・不合格・未検証を区別し、ホストのビルド、QEMU ゲスト、実機の各結果を分ける。
+入力不足や未実装の検査は未検証とし、全必須ケースの証拠が揃うまで統合合格にしない。
