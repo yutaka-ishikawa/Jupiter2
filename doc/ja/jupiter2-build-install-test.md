@@ -425,6 +425,10 @@ VARIANT=vendor
 
 ### 1.4 KeystoneとOP-TEEを同梱する
 
+**32 GiB Pico-ITX の複数 Enclave 向けビルド**は [EPM 実機手順](jupiter2-epm.md) を参照。
+以下の従来構成の `make opensbi` の代わりに `make jupiter2-epm` を使い、
+同じ出力の Linux DTB とドライバも更新する。
+
 Keystone SM入りOpenSBIをビルドします。Linuxを更新する場合は共通のビルド手順で、
 Linuxと対応するKeystoneドライバを用意します。
 先に1.2節で同じビルドの `TEE_BIN` と `TEE_ELF` を作ります。

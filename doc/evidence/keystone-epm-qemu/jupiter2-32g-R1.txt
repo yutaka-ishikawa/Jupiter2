@@ -1,0 +1,76 @@
+# QEMU jupiter2-32g UART excerpt R1
+12c6f8b1f22645a94855ab658f995d88f602f529f81d5983886ba06a6fea4941  uart.log
+[EPM] hart=0 pool deny verified
+[EPM] hart=1 pool deny verified
+[EPM] hart=2 pool deny verified
+[EPM] hart=4 pool deny verified
+[EPM] hart=3 pool deny verified
+[EPM] hart=5 pool deny verified
+[EPM] hart=6 pool deny verified
+[EPM] hart=7 pool deny verified
+[EPM] hart=9 pool deny verified
+[EPM] hart=14 pool deny verified
+[EPM] hart=13 pool deny verified
+[EPM] hart=10 pool deny verified
+[EPM] hart=15 pool deny verified
+[EPM] hart=8 pool deny verified
+[EPM] hart=11 pool deny verified
+[EPM] hart=12 pool deny verified
+[    0.000000] Reserved memory: created CMA memory pool at 0x0000000140000000, size 512 MiB
+[    0.000000] OF: reserved mem: 0x0000000160000000..0x000000016fffffff (262144 KiB) nomap non-reusable epm@160000000
+[K3-PMP] PMP retained on restarted hart=1
+[EPM] hart=1 pool deny verified
+[K3-PMP] PMP retained on restarted hart=2
+[EPM] hart=2 pool deny verified
+[K3-PMP] PMP retained on restarted hart=3
+[EPM] hart=3 pool deny verified
+[K3-PMP] PMP retained on restarted hart=4
+[EPM] hart=4 pool deny verified
+[K3-PMP] PMP retained on restarted hart=5
+[EPM] hart=5 pool deny verified
+[K3-PMP] PMP retained on restarted hart=6
+[EPM] hart=6 pool deny verified
+[K3-PMP] PMP retained on restarted hart=7
+[EPM] hart=7 pool deny verified
+[K3-PMP] PMP retained on restarted hart=8
+[EPM] hart=8 pool deny verified
+[K3-PMP] PMP retained on restarted hart=9
+[EPM] hart=9 pool deny verified
+[K3-PMP] PMP retained on restarted hart=10
+[EPM] hart=10 pool deny verified
+[K3-PMP] PMP retained on restarted hart=11
+[EPM] hart=11 pool deny verified
+[K3-PMP] PMP retained on restarted hart=12
+[EPM] hart=12 pool deny verified
+[K3-PMP] PMP retained on restarted hart=13
+[EPM] hart=13 pool deny verified
+[K3-PMP] PMP retained on restarted hart=14
+[EPM] hart=14 pool deny verified
+[K3-PMP] PMP retained on restarted hart=15
+[EPM] hart=15 pool deny verified
+[    0.428841] smp: Brought up 1 node, 16 CPUs
+[    0.478829] Memory: 32013628K/33521664K available (3450K kernel code, 691K rwdata, 1120K rodata, 276K init, 288K bss, 976548K reserved, 524288K cma-reserved)
+[   30.829265] IMA_GUEST_RESULT=0
+[   30.847663] keystone: Jupiter2 EPM pool 256 MiB, CREATE SBI 2007
+[   43.197881] keystone_enclave: EPM allocated: 4194304 bytes at 105c00000 (buddy)
+[EPM] eid=0 request=2334720 first=0 blocks=1
+[EPM] eid=0 released
+[   43.512369] keystone_enclave: EPM allocated: 4194304 bytes at 105c00000 (buddy)
+[EPM] eid=0 request=2334720 first=0 blocks=1
+[EPM] eid=0 released
+[   43.727360] END R1 PENDING UART AND KERNEL REVIEW
+[   43.943115] EPM_RESULT R1 0
+[   44.670372] reboot: Power down
+# PASS: IMA SHA-256 extension matches fTPM PCR 10
+# Inputs
+64fbf2f9a11367154afa2b3cdf7f79132a642b299e4ee0718a3f8f761077a27e  qemu-system-riscv64
+13e3302b26b334121cd6452630e39e215c41a28ecde8b519dfbf24aee7ef0141  Image
+a8df6400772f980f4b89ef303166edd3e7994b695f18182103c0d3b27df4681e  fw_dynamic.bin
+da75ad15666f9f93021ce096d29ed9d6c253b1779b13690115bab208f47c9584  tee.elf
+4d7a5a23a0f4cdafb77f00246f1d625c4f6f23194b4c26841111449bfddd9e5a  keystone-driver.ko
+df78c9dca73f6c62619c53109801cca4f37a921c1315bbc0dd4f66ea27eab6cf  boot-pmp16-utm.dtb
+bd82b2488711ba3656f50692d0f4cf9200b1017542745fe2668463eb7ad8f1eb  go.dtb
+a5a03de652bd62b46a6f4e02e681d54a10bd9cf19371983f79f7bd474ef6f39d  init.cpio
+43500397d77a419206d89d3b6dd309838c8560e7b9db64d4b9e48d3ec306e1e6  init
+3503c7c3d8158bdfc0c89a029db94db9b8c3e503e02e964c5a627afc2c4a7fb7  tee-supplicant
+1089aec41405c2e562cd72bfb3bbd32deaee48bcc19e18992f6f012960b8c489  bc50d971-d4c9-42c4-82cb-343fb7f37896.ta

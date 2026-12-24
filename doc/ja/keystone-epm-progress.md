@@ -1,5 +1,7 @@
 # K3 QEMU の EPM プール試験結果
 
+追加検証は [32 GiB Pico-ITX 向けの実装と試験](jupiter2-epm.md) を参照。以下は 2 GiB 構成の記録。
+
 **案 A を実装し、KSB-105 を QEMU で解消した。** Linux が全 16 CPU を認識し、
 同一ゲスト上の独立した TLS サーバーとクライアントがそれぞれ Keystone Enclave を
 生成して双方向通信できた。Jupiter2 実機での検証は残る。

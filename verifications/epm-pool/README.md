@@ -129,3 +129,9 @@ IMA PCR 10、SBI 2007 と各 eid の確保・解放を確認する。
 R4 では 16 ブロックずつの独立した領域、TLS 100 往復を 2 セット、
 サーバーとクライアントの正常終了を確認する。ログに残る既存の edgecall
 ゲストの固定表示 SBI 2001 は実際の CREATE 番号の判定に使わない。
+
+### 実機の RAM・CMA 配置を使用する QEMU
+
+[32 GiB Pico-ITX 用のビルドと検証](../../doc/ja/jupiter2-epm.md)を参照。
+jupiter2-32g は実機用 KEYSTONE_JUPITER2_EPM_POOL=1 の SM・ドライバを使用する。
+mixed と uniform16 は従来の 2 GiB 用で EPM のアドレスも異なる。

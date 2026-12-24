@@ -136,6 +136,8 @@
 | KSB-108 | R4 で RTT 計測が失敗 | FP コンテキストの保存漏れ | 91f50634、プール版で保存・復元。[詳細](#ksb-108) |
 | KSB-109 | R4 同時破棄時に EAGAIN | SM の更新予約が競合 | 91f50634、プール版で期限付き再試行。[詳細](#ksb-109) |
 | KSB-110 | QEMU が別名のドライバをロードできない | initramfs に元の名前で格納 | bfd21159、別名での比較試験に成功。[詳細](#ksb-110) |
+| KSB-111 | 初期 EPM 候補が実機 CMA に重なる | 動的予約の alloc-ranges の見落とし | f309e14b で配置変更と拒否試験。[詳細](#ksb-111) |
+| KSB-112 | 32 GiB QEMU の初回 SM 起動が失敗 | SM から OpenSBI 内部の DTB アドレスを直接参照 | f309e14b で OpenSBI 内の取得関数に変更。[詳細](#ksb-112) |
 | KSB-077 | KeystoneのPMP初期化で設定ビットが別の枠に残る | `pmp_init()` が `PMP_SET` の更新値をループ間で再利用 | K3で枠ごとの消去に修正、QEMUで枠13の拒否が解消 |
 | KSB-041 | attestor統合時に負荷・2 OCALLのループを削除 | samples統合の変更 | 復元済・Sstc on/off実QEMU PASS |
 
@@ -2424,3 +2426,23 @@ Keystone module: No such file or directory で終了した。
 bfd21159 でコピー先を固定し、同じ別名のドライバで
 [混在 R2 の対照試験](../evidence/keystone-epm-qemu/pool-A-legacy-R2.txt)が完了した。
 試験ツール固有の問題で実機のロードには影響しない。
+
+<a id="ksb-111"></a>
+### KSB-111 Jupiter2 の CMA と EPM の競合
+
+2 GiB QEMU の EPM をそのまま採用すると 0x150000000〜0x15fffffff が
+実機の linux,cma に重なる。captures/20261108-075700 の running.dtb の
+alloc-ranges と dmesg.txt で確認した。実機投入前の設計上の不具合。
+f309e14b で実機用の基点を 0x160000000 に変更し、Linux DTB 変換時に
+動的予約も検査する。check-jupiter2-dtb.sh の競合試験と QEMU の起動ログで確認。
+[32 GiB 実機手順](jupiter2-epm.md)を参照。
+
+<a id="ksb-112"></a>
+### KSB-112 SM での FDT 取得
+
+32 GiB QEMU の試作で SM が予約を取得できず 100003 で起動拒否。
+OpenSBI の root.next_arg1 は 0x8ffe00000 だった。sbi_domain の途中に
+CONFIG_K3_KEYSTONE_SM で増えるフィールドがあり、独立してコンパイルする
+SM からの直接参照はオフセットが一致しない。f309e14b で sbi_hart.c に取得関数を
+置き、epm_pool.c が返された FDT を確認する。32 GiB QEMU の全 hart で保護設定を
+確認した。実機での DTB 引き渡しは未確認。
