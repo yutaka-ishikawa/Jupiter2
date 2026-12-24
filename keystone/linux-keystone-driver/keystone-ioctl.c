@@ -22,7 +22,7 @@ int keystone_create_enclave(struct file *filep, unsigned long arg)
 	(struct keystone_ioctl_create_enclave *)arg;
 
     struct enclave *enclave;
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     if (!enclp->min_pages || enclp->min_pages > (256UL << 20) / PAGE_SIZE) {
 	return -EINVAL;
     }
@@ -122,7 +122,7 @@ int keystone_finalize_enclave(unsigned long arg)
 	return -EAGAIN;
     }
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     if (ret.error == SBI_ERR_SM_ENCLAVE_NO_FREE_RESOURCE) {
 	return -ENOMEM;
     }
@@ -249,7 +249,7 @@ int __keystone_destroy_enclave(unsigned int ueid)
     }
 
     if (enclave->eid != (unsigned long)-1) {
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
 	/* Another DESTROY may be scrubbing a large allocation. Retry
 	 * only a pre-dispatch refusal, never a partially completed call. */
 	unsigned long deadline = jiffies + 10 * HZ;

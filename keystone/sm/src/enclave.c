@@ -33,7 +33,7 @@ struct enclave enclaves[ENCL_MAX];
 #define ENCLAVE_EXISTS(eid) (eid < ENCL_MAX && enclaves[eid].state >= 0)
 
 static spinlock_t encl_lock = SPIN_LOCK_INITIALIZER;
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
 /* Only external handles carry a generation. Trap frames keep the slot. */
 static enclave_id handles[ENCL_MAX];
 
@@ -53,7 +53,7 @@ decode_handle(enclave_id *eid)
 static int revoke_region(struct enclave_region *region)
 {
 #ifdef KEYSTONE_K3_PMP_N_REG
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     if (region->type == REGION_EPM) {
 	return pool_deny();
     }
@@ -124,7 +124,7 @@ context_switch_to_enclave(struct sbi_trap_regs *regs, enclave_id eid,
 	    permissions = PMP_R | PMP_W;
 	}
 #ifdef KEYSTONE_K3_PMP_N_REG
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
 	if (region->type == REGION_EPM) {
 	    if (k3_pmp_apply_verified(region->pmp_rid, SBI_PMP_IPI_TYPE_SET,
 				      PMP_ALL_PERM)) {
@@ -296,7 +296,7 @@ static unsigned long encl_alloc_eid(enclave_id* _eid)
 
   for(eid=0; eid<ENCL_MAX; eid++)
   {
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     if (handles[eid] > ~0U - 2 * ENCL_MAX) {
 	continue;
     }
@@ -307,7 +307,7 @@ static unsigned long encl_alloc_eid(enclave_id* _eid)
   }
   if (eid != ENCL_MAX) {
     enclaves[eid].state = ALLOCATED;
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     handles[eid] = handles[eid] ? handles[eid] + ENCL_MAX : ENCL_MAX + eid;
 #endif
   }
@@ -498,7 +498,7 @@ create_enclave_internal(unsigned long *eidptr,
     int region, shared_region;
     int backing_region = -1;
     int memid;
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     uintptr_t staging = base;
     size_t image, requested;
 #else
@@ -543,7 +543,7 @@ create_enclave_internal(unsigned long *eidptr,
     }
 #endif
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     image = create_args.free_paddr - staging;
     if (backing.size || !pool_host_ram(staging, size) ||
 	!pool_host_ram(utbase, utsize) ||
@@ -592,7 +592,7 @@ create_enclave_internal(unsigned long *eidptr,
 	}
     }
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     if (pool_reserve(eid, requested, &base, &size)) {
 	goto free_encl_idx;
     }
@@ -695,7 +695,7 @@ create_enclave_internal(unsigned long *eidptr,
 
     enclaves[eid].state = FRESH;
     /* EIDs are unsigned int in size, copy via simple copy */
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     *eidptr = handles[eid];
 #else
     *eidptr = eid;
@@ -709,7 +709,7 @@ unlock:
     // free_platform:
     platform_destroy_enclave(&enclaves[eid]);
 unset_region:
-#ifndef KEYSTONE_QEMU_EPM_POOL
+#ifndef KEYSTONE_EPM_POOL
     if (pmp_unset_global(region)) {
 	goto quarantine;
     }
@@ -722,7 +722,7 @@ free_region:
     if (pmp_region_free_atomic(region)) {
 	goto quarantine;
     }
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
 release_pool:
     pool_release(eid);
 #endif
@@ -742,7 +742,7 @@ quarantine:
     spin_lock(&encl_lock);
     enclaves[eid].state = DESTROYING;
     spin_unlock(&encl_lock);
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     *eidptr = handles[eid];
 #else
     *eidptr = eid;
@@ -765,7 +765,7 @@ unsigned long destroy_enclave(enclave_id eid)
     int unset_rc;
 
     spin_lock(&encl_lock);
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     if (!decode_handle(&eid)) {
 	spin_unlock(&encl_lock);
 	return SBI_ERR_SM_ENCLAVE_INVALID_ID;
@@ -799,7 +799,7 @@ unsigned long destroy_enclave(enclave_id eid)
 	    continue;
 	}
 	// 1.a Clear all pages
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
 	if (enclaves[eid].regions[i].type == REGION_EPM) {
 	    /* The permanent deny is never removed; scrub after descriptor teardown. */
 	    continue;
@@ -860,7 +860,7 @@ unsigned long destroy_enclave(enclave_id eid)
 	enclaves[eid].regions[i].type = REGION_INVALID;
     }
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     pool_release(eid);
 #endif
     // 3. release eid
@@ -874,7 +874,7 @@ unsigned long run_enclave(struct sbi_trap_regs *regs, enclave_id eid)
   int runable;
 
   spin_lock(&encl_lock);
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     if (!decode_handle(&eid)) {
 	spin_unlock(&encl_lock);
 	return SBI_ERR_SM_ENCLAVE_INVALID_ID;
@@ -966,7 +966,7 @@ unsigned long resume_enclave(struct sbi_trap_regs *regs, enclave_id eid)
   enclave_state previous_state;
 
   spin_lock(&encl_lock);
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     if (!decode_handle(&eid)) {
 	spin_unlock(&encl_lock);
 	return SBI_ERR_SM_ENCLAVE_INVALID_ID;

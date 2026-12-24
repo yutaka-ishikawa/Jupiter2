@@ -89,7 +89,7 @@ static int sbi_ecall_keystone_enclave_handler(unsigned long extid,
     }
 #endif
     switch (funcid) {
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     case SBI_SM_CREATE_POOL:
 #else
     case SBI_SM_CREATE_ENCLAVE:
@@ -132,7 +132,7 @@ static int sbi_ecall_keystone_enclave_handler(unsigned long extid,
 	 * Do not let sbi_ecall_handler overwrite mepc/a0/a1. */
 	out->skip_regs_update = (retval == 0);
 	break;
-#ifndef KEYSTONE_QEMU_EPM_POOL
+#ifndef KEYSTONE_EPM_POOL
     case SBI_SM_CREATE_ENCLAVE_V2: {
 	struct keystone_sbi_create_v2 args;
 

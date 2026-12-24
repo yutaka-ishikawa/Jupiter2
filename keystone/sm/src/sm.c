@@ -273,9 +273,9 @@ int sm_init(bool cold_boot)
     // Init the enclave metadata
     enclave_init_metadata();
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     if (pool_boot()) {
-	sbi_printf("[EPM] missing QEMU reservation or guard\n");
+	sbi_printf("[EPM] invalid EPM platform, reservation or guard\n");
 	return SBI_ERR_SM_ENCLAVE_PMP_FAILURE;
     }
 #endif
@@ -305,7 +305,7 @@ int sm_init(bool cold_boot)
     return SBI_ERR_SM_ENCLAVE_PMP_FAILURE;
   }
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
   if (k3_pool_admit()) {
       return SBI_ERR_SM_ENCLAVE_PMP_FAILURE;
   }

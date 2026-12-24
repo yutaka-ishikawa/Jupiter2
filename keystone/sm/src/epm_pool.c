@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: BSD-2-Clause */
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
 #include "epm_pool.h"
 #include "enclave.h"
 #include "ipi.h"
@@ -10,13 +10,17 @@
 #include <sbi/sbi_hart.h>
 #include <sbi/sbi_string.h>
 #include <libfdt.h>
+extern const void *sbi_hart_keystone_boot_fdt(void);
 
 static spinlock_t pool_lock = SPIN_LOCK_INITIALIZER;
 static uint64_t used;
 static uint64_t owned[ENCL_MAX];
 static int guard = -1;
+#ifdef KEYSTONE_JUPITER2_EPM_POOL
+extern bool sbi_hart_keystone_pico_itx(void);
+#endif
 
-/* Keep all staging/UTM accesses inside ordinary QEMU RAM. Exclude firmware,
+/* Keep all staging/UTM accesses inside ordinary RAM. Exclude firmware,
  * the entire pool, and the upper reserved area including OP-TEE and FDT. */
 bool
 pool_host_ram(uintptr_t addr, size_t size)
@@ -26,21 +30,44 @@ pool_host_ram(uintptr_t addr, size_t size)
     if (!size || __builtin_add_overflow(addr, size, &end)) {
 	return false;
     }
+#ifdef KEYSTONE_JUPITER2_EPM_POOL
+    /* Captured 32 GiB Pico-ITX. Exclude the framebuffer and the first
+     * 32 MiB containing firmware, ESOS, RPMI and device buffers. */
+    return (addr >= 0x102000000UL && end <= POOL_BASE) ||
+	   (addr >= 0x173000000UL && end <= 0x3fe000000UL) ||
+	   (addr >= 0x400000000UL && end <= 0x900000000UL);
+#else
     return (addr >= 0x102100000UL && end <= POOL_BASE) ||
 	   (addr >= POOL_BASE + POOL_BYTES && end <= 0x170000000UL);
+#endif
 }
 
 int
 pool_boot(void)
 {
-    const void *fdt = (const void *)0x181e00000UL;
+    const void *fdt = sbi_hart_keystone_boot_fdt();
     const fdt32_t *reg;
     int node, len;
 
     if (!sbi_hart_keystone_has_utm_guard() || !fdt || fdt_check_header(fdt)) {
 	return -1;
     }
-    node = fdt_path_offset(fdt, "/reserved-memory/epm@150000000");
+#ifdef KEYSTONE_JUPITER2_EPM_POOL
+    /* The same image can run on the partial K3 model only with
+     * the recorded Linux DRAM bank and the 32 GiB model marker. */
+    if (!sbi_hart_keystone_pico_itx()) {
+	node = fdt_path_offset(fdt, "/memory@102000000");
+	reg = fdt_getprop(fdt, node, "reg", &len);
+	if (fdt_node_check_compatible(fdt, 0, "riscv-virtio") ||
+	    !fdt_getprop(fdt, 0, "milk-v,jupiter2-32g-model", NULL) ||
+	    !reg || len != 16 || fdt64_ld((const fdt64_t *)reg) != 0x102000000UL ||
+	    fdt64_ld((const fdt64_t *)(reg + 2)) != 0x7fe000000UL) {
+	    return -1;
+	}
+    }
+
+#endif
+    node = fdt_path_offset(fdt, POOL_NODE);
     if (node < 0 || !fdt_getprop(fdt, node, "no-map", &len) || len ||
 	fdt_getprop(fdt, node, "reusable", NULL)) {
 	return -1;

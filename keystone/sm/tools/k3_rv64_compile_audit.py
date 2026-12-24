@@ -35,7 +35,9 @@ def main():
                    help='Hardware inventory: 16/32 mixed (default), or strict QEMU16')
     p.add_argument('--dev-embedded-key', action='store_true',
                    help='Diagnostic only: compile with build-time-generated dev key. Never production.')
-    p.add_argument('--qemu-epm-pool', action='store_true', help='K3 QEMU only, no physical DMA isolation')
+    pool = p.add_mutually_exclusive_group()
+    pool.add_argument('--jupiter2-epm-pool', action='store_true', help='32 GiB Pico-ITX with matching firmware and Linux DTBs')
+    pool.add_argument('--qemu-epm-pool', action='store_true', help='K3 QEMU only, no physical DMA isolation')
     p.add_argument("--trace", action="store_true", help="Enable SM progress markers for hang diagnosis")
     p.add_argument("--rng", choices=["auto", "zkr", "jupiter2", "counter"], default="auto")
     p.add_argument("--crypto", choices=["unavailable", "qemu-dev"], default="unavailable")
@@ -66,6 +68,10 @@ def main():
         raise SystemExit("KEYSTONE_MULTIMEM must be 0 or 1")
     if os.environ.get("KEYSTONE_VERIFICATION") == "1":
         flags.append("-DKEYSTONE_VERIFICATION=1")
+    if a.qemu_epm_pool or a.jupiter2_epm_pool:
+        flags.append('-DKEYSTONE_EPM_POOL=1')
+    if a.jupiter2_epm_pool:
+        flags.append('-DKEYSTONE_JUPITER2_EPM_POOL=1')
     if a.qemu_epm_pool:
         flags.append('-DKEYSTONE_QEMU_EPM_POOL=1')
     if a.trace:

@@ -14,8 +14,14 @@ ifeq ($(KEYSTONE_SDK_DIR),)
 endif
 
 	ccflags-y := -I$(KEYSTONE_SDK_DIR)/include/shared
+ifeq ($(KEYSTONE_JUPITER2_EPM_POOL),1)
 ifeq ($(KEYSTONE_QEMU_EPM_POOL),1)
-	ccflags-y += -DKEYSTONE_QEMU_EPM_POOL=1
+    $(error Select only one EPM pool platform)
+endif
+	ccflags-y += -DKEYSTONE_EPM_POOL=1 -DKEYSTONE_JUPITER2_EPM_POOL=1
+endif
+ifeq ($(KEYSTONE_QEMU_EPM_POOL),1)
+	ccflags-y += -DKEYSTONE_EPM_POOL=1 -DKEYSTONE_QEMU_EPM_POOL=1
 endif
 else
 

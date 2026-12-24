@@ -187,6 +187,7 @@ int sbi_hart_keystone_check_optee_pmp(struct sbi_scratch *scratch,
 				    enum sbi_k3_optee_pmp_profile profile);
 const struct sbi_domain *sbi_hart_keystone_optee_host(void);
 const struct sbi_domain *sbi_hart_keystone_optee_domain(void);
+extern const void *sbi_hart_keystone_boot_fdt(void);
 bool sbi_hart_keystone_pico_itx(void);
 int sbi_hart_keystone_optee_boot_policy(struct sbi_scratch *scratch);
 int sbi_hart_keystone_optee_restart_pmp(struct sbi_scratch *scratch, bool *retained);

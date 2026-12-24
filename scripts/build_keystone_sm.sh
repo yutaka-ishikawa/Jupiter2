@@ -14,6 +14,11 @@ case ${KEYSTONE_SM_OPT_LEVEL:-z} in
  0|1|2|3|s|z) trace_args+=(--opt-level "${KEYSTONE_SM_OPT_LEVEL:-z}");;
  *) echo 'KEYSTONE_SM_OPT_LEVEL must be 0, 1, 2, 3, s or z' >&2; exit 2;;
 esac
+case ${KEYSTONE_JUPITER2_EPM_POOL:-0} in
+ 0) :;;
+ 1) trace_args+=(--jupiter2-epm-pool);;
+ *) echo "KEYSTONE_JUPITER2_EPM_POOL must be 0 or 1" >&2; exit 2;;
+esac
 case ${KEYSTONE_QEMU_EPM_POOL:-0} in
  0) :;;
  1) trace_args+=(--qemu-epm-pool);;

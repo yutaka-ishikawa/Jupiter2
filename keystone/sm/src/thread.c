@@ -25,7 +25,7 @@ void swap_prev_mstatus(struct thread_state* thread, struct sbi_trap_regs* regs, 
   regs->mstatus = (current_mstatus & ~mstatus_mask) | tmp;
 }
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
 /* RV64D, SM built with the integer calling convention. Exchange all FP
  * registers even when the incoming context has FS=Off. Restore the live
  * FS bits before swap_prev_smode_csrs snapshots the outgoing sstatus. */
@@ -95,7 +95,7 @@ void swap_prev_state(struct thread_state* thread, struct sbi_trap_regs* regs, in
 
   prev[0] = !return_on_resume;
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     swap_fp(thread);
 #endif
   swap_prev_smode_csrs(thread);
@@ -150,7 +150,7 @@ void clean_state(struct thread_state *state)
     prev = (uintptr_t *)&state->prev_state;
 #ifdef KEYSTONE_K3_PMP_N_REG
     state->enclave_timer_deadline = ~(u64)0;
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     for (i = 0; i < 32; i++) {
 	state->fp[i] = 0;
     }

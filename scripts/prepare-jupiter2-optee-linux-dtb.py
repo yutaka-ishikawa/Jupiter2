@@ -98,6 +98,23 @@ def prepare(opensbi_dtb, linux_dtb, output):
 
     data = linux_dtb.read_bytes()
     root, _ = fit['parse_fdt'](data)
+    epm = 'epm@160000000'
+    if firmware_reserved and epm in firmware_reserved.children:
+        props = firmware_reserved.children[epm].props
+        if (props.get('reg') != struct.pack('>QQ', 0x160000000, 0x10000000)
+                or props.get('no-map') != b'' or 'reusable' in props
+                or props.get('status', b'okay\0') not in (b'okay\0', b'ok\0')):
+            raise ValueError('invalid firmware EPM reservation')
+        banks = [node.props.get('reg') for node in root.children.values()
+                 if node.props.get('device_type') == b'memory\0']
+        if banks != [struct.pack('>QQ', 0x102000000, 0x7fe000000)]:
+            raise ValueError('EPM requires the captured 32 GiB Jupiter2 RAM layout')
+        reserved = root.children.get('reserved-memory')
+        for child in reserved.children.values() if reserved else ():
+            for base, size in struct.iter_unpack('>QQ', child.props.get('alloc-ranges', b'')):
+                if base < 0x170000000 and base + size > 0x160000000:
+                    raise ValueError(f'EPM overlaps {child.name} alloc-ranges')
+        optee_reserved[epm] = props['reg']
     mailboxes = [(path, node) for path, node in nodes(root)
                  if b'riscv,sbi-mpxy-mbox' in node.props.get('compatible', b'').split(b'\0')
                  and node.props.get('status', b'okay\0') in (b'okay\0', b'ok\0')]
@@ -129,6 +146,15 @@ def prepare(opensbi_dtb, linux_dtb, output):
         raise ValueError('Linux DTB already uses /tpm for another device')
 
     data, captured_initrd = remove_captured_initrd(data, root)
+    if epm in optee_reserved:
+        offset = struct.unpack_from('>I', data, 16)[0]
+        while True:
+            base, length = struct.unpack_from('>QQ', data, offset)
+            if not base and not length:
+                break
+            if base < 0x170000000 and base + length > 0x160000000:
+                raise ValueError('EPM overlaps a Linux DTB memreserve entry')
+            offset += 16
     redundant_reservation = redundant_rcpu_reservation(root)
 
     with tempfile.TemporaryDirectory(dir=output.parent) as directory:

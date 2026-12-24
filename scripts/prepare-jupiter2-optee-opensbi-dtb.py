@@ -60,7 +60,7 @@ def private_boot_dtb_buffer(elf_path, bin_path):
     return start, size
 
 
-def prepare(source, output, uboot_entry, optee_elf=None, optee_bin=None, pico_itx_pmp16=False):
+def prepare(source, output, uboot_entry, optee_elf=None, optee_bin=None, pico_itx_pmp16=False, epm_pool=False):
     fit = runpy.run_path(str(Path(__file__).with_name('build-jupiter2-ram-boot-image.py')))
     data = source.read_bytes()
     root, _ = fit['parse_fdt'](data)
@@ -127,6 +127,10 @@ def prepare(source, output, uboot_entry, optee_elf=None, optee_bin=None, pico_it
             ('pmu-ap', 0xd4282000, 12, 0x18, 0, True),
         )
         ram_regions = regions[:3]
+    if epm_pool:
+        if not pico_itx_pmp16:
+            raise ValueError('EPM pool requires the Pico-ITX 16-slot layout')
+        ram_regions += (('epm', 0x160000000, 28, None, None, False),)
     for name, base, order, _, _, _ in ram_regions:
         end = base + (1 << order)
         if not any(start <= base and end <= start + size for start, size in memory):
@@ -262,6 +266,11 @@ def prepare(source, output, uboot_entry, optee_elf=None, optee_bin=None, pico_it
             node(path)
             cells(path, 'reg', base >> 32, base & 0xffffffff, 0, 1 << order)
             flag(path, 'no-map')
+        if epm_pool:
+            path = '/reserved-memory/epm@160000000'
+            node(path)
+            cells(path, 'reg', 1, 0x60000000, 0, 0x10000000)
+            flag(path, 'no-map')
         blob = staged.read_bytes()
         if boot_buffer and len(blob) > boot_buffer[1]:
             raise ValueError('generated firmware DTB exceeds the private boot buffer')
@@ -277,10 +286,11 @@ def main():
     parser.add_argument('--optee-elf', type=Path)
     parser.add_argument('--optee-bin', type=Path)
     parser.add_argument('--pico-itx-pmp16', action='store_true')
+    parser.add_argument('--epm-pool', action='store_true')
     args = parser.parse_args()
     try:
         prepare(args.source, args.output, args.uboot_entry, args.optee_elf,
-                args.optee_bin, args.pico_itx_pmp16)
+                args.optee_bin, args.pico_itx_pmp16, args.epm_pool)
     except (OSError, ValueError, KeyError, struct.error, subprocess.CalledProcessError) as error:
         parser.exit(1, f'ERROR: {error}\n')
 

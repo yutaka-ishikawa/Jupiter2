@@ -1416,6 +1416,14 @@ const struct sbi_domain *sbi_hart_keystone_optee_domain(void)
     return k3_optee_tee;
 }
 
+/* The separately compiled SM must not depend on the configuration-specific
+ * struct sbi_domain layout. Read the boot hart FDT here. */
+const void *
+sbi_hart_keystone_boot_fdt(void)
+{
+    return (const void *)root.next_arg1;
+}
+
 bool sbi_hart_keystone_pico_itx(void)
 {
     return k3_optee_tee && k3_optee_layout == K3_PMP_LAYOUT_PICO_ITX;

@@ -3,11 +3,21 @@
 #define KEYSTONE_EPM_POOL_H
 #include <sbi/sbi_types.h>
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
-/* Only for the 2 GiB K3 QEMU guest with boot-pmp16-utm.dtb. */
+#ifdef KEYSTONE_EPM_POOL
+/* Shared by K3 QEMU and the 32 GiB Pico-ITX firmware and Linux DTBs. */
+#ifdef KEYSTONE_JUPITER2_EPM_POOL
+#define POOL_BASE 0x160000000UL
+#define POOL_NODE "/reserved-memory/epm@160000000"
+#else
 #define POOL_BASE 0x150000000UL
+#define POOL_NODE "/reserved-memory/epm@150000000"
+#endif
 #define POOL_BLOCK (4UL << 20)
 #define POOL_BYTES (64 * POOL_BLOCK)
+#ifdef KEYSTONE_JUPITER2_EPM_POOL
+/* The FIT builder distinguishes hardware and QEMU via the linked symbol. */
+#define pool_boot jupiter2_pool_boot
+#endif
 extern int pool_boot(void);
 extern int k3_pool_admit(void);
 extern bool k3_pool_matches(unsigned long, unsigned long, unsigned long);

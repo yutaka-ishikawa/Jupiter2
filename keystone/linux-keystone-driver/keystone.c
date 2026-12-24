@@ -11,6 +11,10 @@
 #include <linux/mm.h>
 #include <linux/file.h>
 #include <linux/module.h>
+#ifdef KEYSTONE_JUPITER2_EPM_POOL
+#include <linux/of.h>
+#include <linux/of_address.h>
+#endif
 #include <linux/moduleparam.h>
 #include <linux/miscdevice.h>
 #include "keystone_user.h"
@@ -117,6 +121,23 @@ static int __init keystone_dev_init(void)
 {
     int ret;
 
+#ifdef KEYSTONE_JUPITER2_EPM_POOL
+    struct device_node *node;
+    struct resource pool;
+
+    node = of_find_node_by_path("/reserved-memory/epm@160000000");
+    if (!node || !of_device_is_available(node) ||
+	!of_property_read_bool(node, "no-map") ||
+	of_property_read_bool(node, "reusable") ||
+	of_address_to_resource(node, 0, &pool) ||
+	pool.start != 0x160000000ULL || resource_size(&pool) != 0x10000000ULL) {
+	of_node_put(node);
+	pr_err("keystone: missing or invalid Jupiter2 EPM reservation\n");
+	return -ENODEV;
+    }
+    of_node_put(node);
+    pr_info("keystone: Jupiter2 EPM pool 256 MiB, CREATE SBI 2007\n");
+#endif
     keystone_destroy_wq = alloc_workqueue("keystone-destroy", WQ_MEM_RECLAIM, 0);
     if (!keystone_destroy_wq) {
 	return -ENOMEM;

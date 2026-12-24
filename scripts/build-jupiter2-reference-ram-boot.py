@@ -372,6 +372,16 @@ def build(args):
         if not generate_optee_dtb:
             raise ValueError('--optee-elf requires the generated DTB with --optee-bin')
         args.optee_elf = args.optee_elf.resolve(strict=True)
+    epm_pool = False
+    if args.variant == 'keystone' and args.opensbi_elf:
+        defined = subprocess.check_output(
+            [args.cross_compile + 'nm', '--defined-only', args.opensbi_elf], text=True)
+        symbols = {line.split()[-1] for line in defined.splitlines() if line.strip()}
+        epm_pool = 'jupiter2_pool_boot' in symbols
+        if 'pool_boot' in symbols:
+            raise ValueError('QEMU EPM firmware is not a Jupiter2 image')
+        if epm_pool and not args.pico_itx_pmp16:
+            raise ValueError('Jupiter2 EPM requires --pico-itx-pmp16 and OP-TEE')
     if args.pico_itx_pmp16 and (not args.optee_elf or args.variant != 'keystone'):
         raise ValueError('--pico-itx-pmp16 requires --variant keystone and --optee-elf')
     if (args.pico_itx_pmp16 and args.opensbi_reserve_bytes is not None
@@ -537,6 +547,9 @@ def build(args):
             command += ['--optee-elf', args.optee_elf, '--optee-bin', args.optee_bin]
         if args.pico_itx_pmp16:
             command += ['--pico-itx-pmp16']
+        if epm_pool:
+            command += ['--epm-pool']
+        manifest['jupiter2_epm_pool'] = epm_pool
         run(command)
         if args.optee_elf:
             manifest['optee_elf'] = {

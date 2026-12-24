@@ -358,7 +358,7 @@ int pmp_init(void)
     for (i = 0; i < PMP_N_REG; i++) {
 #ifdef KEYSTONE_K3_PMP_N_REG
 	/* Preserve every OpenSBI-owned PMP entry and its locked state. */
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
 	/* Never clear the live pool deny during warm SM initialization. */
 	if (i == 13) {
 	    continue;
@@ -833,7 +833,7 @@ static int napot_region_init(uintptr_t start, uint64_t size, enum pmp_priority p
       reg_idx = K3_BOOT_SHARED_UTM;
       if (!sbi_hart_keystone_has_utm_guard() ||
           !k3_pmp_index_allowed(reg_idx)
-#ifndef KEYSTONE_QEMU_EPM_POOL
+#ifndef KEYSTONE_EPM_POOL
           || TEST_BIT(reg_bitmap, reg_idx)
 #endif
           ) {
@@ -957,7 +957,7 @@ uint64_t pmp_region_get_size(region_id i)
   return 0;
 }
 
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
 /* The whole-pool descriptor permanently owns register 13. A run descriptor
  * describes a subrange and only replaces the guard on the current hart. */
 int

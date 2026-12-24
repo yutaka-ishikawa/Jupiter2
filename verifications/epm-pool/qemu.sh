@@ -14,10 +14,20 @@ driver=${DRIVER:-$root/keystone/linux-keystone-driver/keystone-driver.ko}
 guest=${GUEST:-$here/build}
 uuid=bc50d971-d4c9-42c4-82cb-343fb7f37896
 case ${1:-} in
-    mixed) machine=jupiter2,wtm-rng=on,mixed-pmp=on ;;
+    mixed|jupiter2-32g) machine=jupiter2,wtm-rng=on,mixed-pmp=on ;;
     uniform16) machine=jupiter2,wtm-rng=on ;;
-    *) echo 'Expected mixed or uniform16' >&2; exit 2 ;;
+    *) echo 'Expected mixed, jupiter2-32g or uniform16' >&2; exit 2 ;;
 esac
+ram=2G
+cma=cma=512M@4G-16G
+backend=()
+if [[ $1 == jupiter2-32g ]]; then
+    ram=32736M
+    cma=
+    backend=(-object memory-backend-ram,id=k3ram,size="$ram",reserve=off)
+    machine+=,memory-backend=k3ram
+    export EPM_MODE=pool
+fi
 case ${2:-} in R[1-4]) ;; *) echo 'Expected R1 through R4' >&2; exit 2 ;; esac
 : "${PYROOT:?RV64 Debian 13 runtime directory required}"
 out=${OUT:-$here/build/$1-$2}
@@ -73,9 +83,39 @@ PY
 "$linux/usr/gen_init_cpio" "$tmp/list" >"$tmp/init.cpio"
 cp "$tee/boot-pmp16-utm.dtb" "$tmp/go.dtb"
 if [[ ${EPM_MODE:-baseline} == pool ]]; then
-    node=/reserved-memory/epm@150000000
+    low=50000000
+    if [[ $1 == jupiter2-32g ]]; then
+        low=60000000
+    fi
+    node=/reserved-memory/epm@1$low
     fdtput -c "$tmp/go.dtb" "$node"
-    fdtput -t x "$tmp/go.dtb" "$node" reg 1 50000000 0 10000000
+    fdtput -t x "$tmp/go.dtb" "$node" reg 1 "$low" 0 10000000
+    fdtput "$tmp/go.dtb" "$node" no-map
+fi
+if [[ $1 == jupiter2-32g ]]; then
+    capture="$root/hardware/jupiter2/captures/20261108-075700/running.dtb"
+    node=/reserved-memory/linux,cma
+    fdtput -c "$tmp/go.dtb" "$node"
+    fdtput -t s "$tmp/go.dtb" "$node" compatible shared-dma-pool
+    fdtput "$tmp/go.dtb" "$node" reusable
+    fdtput "$tmp/go.dtb" "$node" linux,cma-default
+    for prop in size alloc-ranges; do
+        read -ra cells <<<"$(fdtget -t x "$capture" "$node" "$prop")"
+        fdtput -t x "$tmp/go.dtb" "$node" "$prop" "${cells[@]}"
+    done
+    read -ra bank <<<"$(fdtget -t x "$capture" /memory@102000000 reg)"
+    [[ ${bank[*]} == "1 2000000 7 fe000000" ]]
+    fdtput -t x "$tmp/go.dtb" /memory@102000000 reg "${bank[@]}"
+    fdtput "$tmp/go.dtb" / milk-v,jupiter2-32g-model
+    fdtput -r "$tmp/go.dtb" /reserved-memory/optee-boot-fdt@181e00000
+    node=/reserved-memory/optee-boot-fdt@8ffe00000
+    fdtput -c "$tmp/go.dtb" "$node"
+    fdtput -t x "$tmp/go.dtb" "$node" reg 8 ffe00000 0 200000
+    fdtput "$tmp/go.dtb" "$node" no-map
+    fdtput -t x "$tmp/go.dtb" /chosen/opensbi-domains/boot-fdt base 8 ffe00000
+    node=/reserved-memory/framebuffer@3,fe000000
+    fdtput -c "$tmp/go.dtb" "$node"
+    fdtput -t x "$tmp/go.dtb" "$node" reg 3 fe000000 0 2000000
     fdtput "$tmp/go.dtb" "$node" no-map
 fi
 read -ra seed <<<"$(od -An -v -tx4 -N32 -w32 /dev/urandom)"
@@ -85,10 +125,10 @@ sha256sum "$qemu" "$image" "$sbi" "$tee/out/core/tee.elf" "$driver" \
     "$tee/boot-pmp16-utm.dtb" "$tmp/go.dtb" "$tmp/init.cpio" "$stage/init" \
     "$stage/tee-supplicant" "$stage/lib/optee_armtz/$uuid.ta" >"$out/SHA256SUMS"
 args="console=ttyS0,115200 earlycon=sbi keep_bootcon printk.devkmsg=on rdinit=/init rootfstype=ramfs"
-args+=" cma=512M@4G-16G ima_hash=sha256 ima_test_ftpm=1 loglevel=8 -- $2"
-timeout "${TIMEOUT:-400}" "$qemu" -accel tcg,thread=multi -M "$machine" \
+args+=" $cma ima_hash=sha256 ima_test_ftpm=1 loglevel=8 -- $2"
+timeout "${TIMEOUT:-400}" "$qemu" -accel tcg,thread=multi "${backend[@]}" -M "$machine" \
     -cpu rva23s64,k3-pmacfg=true,pmp=true,num-pmp-regions=16,pmp-granularity=16,sstc=on \
-    -smp 16 -m 2G -display none -monitor none -serial stdio \
+    -smp 16 -m "$ram" -display none -monitor none -serial stdio \
     -dtb "$tmp/go.dtb" -bios "$sbi" -kernel "$image" -initrd "$tmp/init.cpio" \
     -append "$args" -device "loader,file=$tee/out/core/tee.elf" </dev/null 2>&1 |
     tee "$out/uart.log"
@@ -96,3 +136,11 @@ python3 "$root/scripts/tests/jupiter2-ftpm-ima-verify.py" early "$out/uart.log" 
 grep -q "EPM_RESULT $2 0" "$out/uart.log"
 grep -q "END $2 PENDING UART AND KERNEL REVIEW" "$out/uart.log"
 echo 'Guest completed. Check UART for PMP configuration and failure cause.'
+
+if [[ $1 == jupiter2-32g ]]; then
+    grep -Fq 'created CMA memory pool at 0x0000000140000000, size 512 MiB' "$out/uart.log"
+    grep -Fq 'nomap non-reusable epm@160000000' "$out/uart.log"
+    grep -Fq 'Jupiter2 EPM pool 256 MiB, CREATE SBI 2007' "$out/uart.log"
+    grep -Fq '/33521664K available' "$out/uart.log"
+    [[ $(grep -c 'pool deny verified' "$out/uart.log") == 31 ]]
+fi

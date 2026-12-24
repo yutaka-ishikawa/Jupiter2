@@ -69,7 +69,7 @@ struct thread_state
 {
 #ifdef KEYSTONE_K3_PMP_N_REG
     u64 enclave_timer_deadline;
-#ifdef KEYSTONE_QEMU_EPM_POOL
+#ifdef KEYSTONE_EPM_POOL
     u64 fp[32];
     unsigned long fcsr;
 #endif

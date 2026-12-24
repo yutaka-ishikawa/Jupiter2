@@ -33,6 +33,10 @@ opensbi: sm
 	cp "$(K3_BUILD_DIR)/firmware/sm-combined.o" "$(STAGE)/firmware/k3/"
 	cp "$(K3_BUILD_DIR)/firmware/sm-build-options.json" "$(STAGE)/firmware/k3/"
 firmware: opensbi
+# Pair the 32 GiB Pico-ITX SM and driver. Keep plain builds unchanged.
+.PHONY: jupiter2-epm
+jupiter2-epm:
+	$(MAKE) KEYSTONE_JUPITER2_EPM_POOL=1 KEYSTONE_QEMU_EPM_POOL=0 opensbi keystone
 openSBI: opensbi
 install-openSBI: install-opensbi
 install-erie: install-eyrie
@@ -69,6 +73,7 @@ ftpm-ima: optee-coexist
 run:
 	bash "$(ROOT)/scripts/run-k3.sh" --prefix "$(PREFIX)"
 help:
+	@echo 'make jupiter2-epm  # 32 GiB Pico-ITX Keystone + OP-TEE, firmware and driver'
 	@echo 'make / make build           Build only (no install/ or rootfs updates)'
 	@echo 'make install                Install already-built outputs; no compilation'
 	@echo 'make build-install JOBS=4    Build then install in one command'
