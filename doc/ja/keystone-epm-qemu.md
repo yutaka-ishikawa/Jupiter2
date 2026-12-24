@@ -84,3 +84,24 @@ get_conseq_free_reg_idx を呼ぶ。K3 の UTM ガードが有効な場合、こ
 全 hart への PMP 更新や TLS ハンドシェイクに進む前の失敗である。
 TLS の通信遅延と帯域は未測定。プール実装後は同じ入力で 64 MiB の割り当てと
 サーバ・クライアントの同時実行を別途確認する。
+
+### 全 hart 16 枠での比較
+
+[uniform16 R3](../evidence/keystone-epm-qemu/uniform16-R3.txt) と
+[uniform16 R4](../evidence/keystone-epm-qemu/uniform16-R4.txt) でも
+16 hart すべてで implemented=16、common=16、UTM 枠 14 を確認した。
+各回 IMA の PCR 更新に成功。両方とも DMA/CMA で 0x124900000 に
+54,120,448 bytes を確保し、EPM 登録で SM 100023 → SBI 100003 となった。
+R4 は ptapi_create failed (3) でクライアント未起動。混在構成に限った失敗ではない。
+
+両構成の入力は同一。R3 と R4 は次の TLS 用 3 ファイルを共用した。
+
+| ファイル | SHA-256 |
+|---|---|
+| tls_sample.eapp | 317cb9abea4a121100fa99145b4548f669c167a98564cc5953aaa7877d1dbf40 |
+| eyrie-rt | 32a2a631e39e56b342c455ec61381e3b6de7dd05aeda29f2a272f5cc26c45adb |
+| loader.bin | c73fdb87e0e1f67803c248085c154f6ad6bb9fae6a895638d07cfb12b101c1c3 |
+| host（R4 のみ） | 87966c231d9709e5136a4192e94568434f835d90fa770417522289bbca1b2e70 |
+
+試験用 OP-TEE は開発用の鍵を使う。実機の鍵や永続ストレージの検証は行っていない。
+今回の判定には SM と Linux の UART を使用した。ゲスト内の strace は未採取。

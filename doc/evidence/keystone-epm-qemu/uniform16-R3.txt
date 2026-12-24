@@ -1,0 +1,50 @@
+# uniform16-R3 UART excerpts in original order
+# SHA256 49e5a3339420733e9c98d83f61226c409065ffd8497f32e1408157f081a9fea3 uart.log
+[K3-PMP] root-config PASS hart=0 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] UTM CSR hart=0 state=boot-host slot=14 base=0xd8440000 order=16 prot=0x18
+[K3-PMP] root-config PASS hart=2 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=1 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=7 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=5 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=9 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=8 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=13 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=4 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=6 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=12 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=15 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=11 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=10 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=3 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] root-config PASS hart=14 implemented=16 common=16 extra-off=0 root=14 Keystone-free=2
+[K3-PMP] UTM CSR hart=15 state=boot-host slot=14 base=0xd8440000 order=16 prot=0x18
+[    0.000000] cma: Reserved 512 MiB at 0x0000000124800000
+[    0.000000] Kernel command line: console=ttyS0,115200 earlycon=sbi keep_bootcon printk.devkmsg=on rdinit=/init rootfstype=ramfs cma=512M@4G-16G ima_hash=sha256 ima_test_ftpm=1 loglevel=8 -- R3
+[   25.971049] ima: QEMU fTPM preparation status=0
+[   26.309508] IMA_PCR_BEFORE bf0d858e3904704b36740bc2ddcf4820b93a9323c1098338b7c38e338735257b
+[   26.317526] IMA_PCR_AFTER a70fe73f317011f0b14b721677660d0b85e5b71ce3a841a464aabfcf85c16753
+[   26.322335] IMA_MEASUREMENT 10 521d33344b5a3b5260a03d761807b3405dae1089cdaf551155f9ac43da3f3638 ima-ng sha256:4498bebfaf8fa9056287f568526dbee37e38f53399155a3df5c48ccd4463b5c4 /ima-probe
+[   26.325304] IMA_GUEST_RESULT=0
+[   26.339497] keystone_enclave: keystone enclave v1.0.0
+[   33.596485] keystone_enclave: EPM allocated: 54120448 bytes at 124900000 (DMA/CMA)
+[SM-TRACE] hart=2 CREATE layout valid
+[SM-TRACE] hart=2 CREATE EPM allocation rejected rc=100023
+[   33.709807] keystone_enclave: keystone_create_enclave: SBI call failed with error code 100003
+[   33.713619] keystone_enclave: keystone_destroy_enclave: skipping (enclave does not exist)
+[   33.750858] TLS init=3
+[   33.758790] END R3 PENDING UART AND KERNEL REVIEW
+[   33.885481] EPM_RESULT R3 0
+[   34.327243] reboot: Power down
+
+# SHA256 of inputs (paths removed)
+64fbf2f9a11367154afa2b3cdf7f79132a642b299e4ee0718a3f8f761077a27e  qemu-system-riscv64
+13e3302b26b334121cd6452630e39e215c41a28ecde8b519dfbf24aee7ef0141  Image
+022b59cc293338d711ed35a8f1eb34dbc92e8efa49796f063abaeff6be1e2f8e  fw_dynamic.bin
+da75ad15666f9f93021ce096d29ed9d6c253b1779b13690115bab208f47c9584  tee.elf
+074d698369fcf13f57fee9a6a304b8b727fcbcf6c4c24398ba0b76acb3a2f88c  keystone-driver.ko
+df78c9dca73f6c62619c53109801cca4f37a921c1315bbc0dd4f66ea27eab6cf  boot-pmp16-utm.dtb
+f15ffb8d359219e98d3739cdf41ba6d2e5cbe49fb4461784e2c6e79a18236492  go.dtb
+5c8265b536b22d7a2698bfcdaa2de35de759a31f166740b3eb089fbf845c06d2  init.cpio
+035f78ce860dc0da2cce43ef2a13a08e0324d75e5ca97ea83982ea5d5994c545  init
+3503c7c3d8158bdfc0c89a029db94db9b8c3e503e02e964c5a627afc2c4a7fb7  tee-supplicant
+1089aec41405c2e562cd72bfb3bbd32deaee48bcc19e18992f6f012960b8c489  bc50d971-d4c9-42c4-82cb-343fb7f37896.ta
