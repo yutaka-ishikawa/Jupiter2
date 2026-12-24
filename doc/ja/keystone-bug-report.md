@@ -130,6 +130,7 @@
 | KSB-102 | Pico-ITXの同居RAM起動でU-BootがFDTメモリー予約に失敗する | 採取時のinitrd予約、framebuffer予約、RCPU1とM-modeの重複予約が同じ起動で警告になる | 古いinitrdとRCPU1の重複予約を生成時に除去。QEMUでfTPM・IMA回帰確認。framebufferと実機の警告消失は未確認。[詳細](#ksb-102) |
 | KSB-103 | K3 QEMU の EPM 試験で IMA 確認に失敗 | TMPFS 有効時に ramfs 限定ポリシーが一致しない | f6e6de4a で ramfs を指定。混在 QEMU で PCR 更新を確認。[詳細](#ksb-103) |
 | KSB-104 | EPM ゲストが IMA 成功後に終了 | SBI earlycon で /dev/console の open が ENODEV | f6e6de4a で /dev/kmsg を継承。混在 QEMU で R3・R4 の CREATE 到達を確認。[詳細](#ksb-104) |
+| KSB-105 | EPM プール試作で CPU 1〜15 が起動しない | 再起動時に保持した PMP 13 を空き枠検査が拒否 | 未解決。[詳細](#ksb-105) |
 | KSB-077 | KeystoneのPMP初期化で設定ビットが別の枠に残る | `pmp_init()` が `PMP_SET` の更新値をループ間で再利用 | K3で枠ごとの消去に修正、QEMUで枠13の拒否が解消 |
 | KSB-041 | attestor統合時に負荷・2 OCALLのループを削除 | samples統合の変更 | 復元済・Sstc on/off実QEMU PASS |
 
@@ -2361,3 +2362,12 @@ fTPM・IMAのPCR 10照合が成功した。参照U-Bootの実機警告の消失�
 - ゲスト側の出力先の選択が原因。scripts/tests/jupiter2-ftpm-ima.c が開いた
   /dev/kmsg の標準出力と標準エラーをそのまま使う。
   [再試験記録](keystone-epm-qemu.md) を参照。
+
+<a id="ksb-105"></a>
+### KSB-105 EPM プール試作での hart 再起動失敗
+
+K3 QEMU mixed R2 で、Keystone SM が設定した PMP 13 が再起動後も残り、
+OpenSBI の sbi_hart.c の空き枠検査が失敗する。sbi_init.c の A1-E で停止し、
+Linux は 1 CPU のみで起動、最初の CREATE が 100100 で失敗した。
+ローカルのプール統合に伴う未解決問題。実機は未確認。
+[試験条件・対策案](keystone-epm-progress.md)と[UART 抜粋](../evidence/keystone-epm-qemu/pool-mixed-R2.txt)を参照。

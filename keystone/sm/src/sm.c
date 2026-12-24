@@ -1,3 +1,4 @@
+#include "epm_pool.h"
 #include "sm_trace.h"
 //******************************************************************************
 // Copyright (c) 2018, The Regents of the University of California (Regents).
@@ -272,6 +273,12 @@ int sm_init(bool cold_boot)
     // Init the enclave metadata
     enclave_init_metadata();
 
+#ifdef KEYSTONE_QEMU_EPM_POOL
+    if (pool_boot()) {
+	sbi_printf("[EPM] missing QEMU reservation or guard\n");
+	return SBI_ERR_SM_ENCLAVE_PMP_FAILURE;
+    }
+#endif
     /* Do not expose the SBI interface until SM global state is ready. */
     if (sbi_ecall_register_extension(&ecall_keystone_enclave)) {
       sbi_printf("[SM] unable to register Keystone SBI extension\n");
@@ -298,6 +305,12 @@ int sm_init(bool cold_boot)
     return SBI_ERR_SM_ENCLAVE_PMP_FAILURE;
   }
 
+#ifdef KEYSTONE_QEMU_EPM_POOL
+  if (pool_deny()) {
+      return SBI_ERR_SM_ENCLAVE_PMP_FAILURE;
+  }
+  sbi_printf("[EPM] hart=%lu pool deny verified\n", csr_read(mhartid));
+#endif
   /* Fire platform specific global init */
   if (platform_init_global() != SBI_ERR_SM_ENCLAVE_SUCCESS) {
     sbi_printf("[SM] platform local init failed\n");

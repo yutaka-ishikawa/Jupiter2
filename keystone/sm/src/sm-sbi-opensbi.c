@@ -40,7 +40,8 @@ static int sbi_ecall_keystone_enclave_handler(unsigned long extid,
 {
     uintptr_t retval;
 #ifdef KEYSTONE_K3_PMP_N_REG
-    bool update = funcid == SBI_SM_CREATE_ENCLAVE ||
+    bool update = funcid == SBI_SM_CREATE_POOL ||
+		  funcid == SBI_SM_CREATE_ENCLAVE ||
 		  funcid == SBI_SM_CREATE_ENCLAVE_V2 ||
 		  funcid == SBI_SM_DESTROY_ENCLAVE;
 #endif
@@ -88,7 +89,11 @@ static int sbi_ecall_keystone_enclave_handler(unsigned long extid,
     }
 #endif
     switch (funcid) {
+#ifdef KEYSTONE_QEMU_EPM_POOL
+    case SBI_SM_CREATE_POOL:
+#else
     case SBI_SM_CREATE_ENCLAVE:
+#endif
 	retval = sbi_sm_create_enclave(&out->value, regs->a0);
 	break;
     case SBI_SM_DESTROY_ENCLAVE:
@@ -127,6 +132,7 @@ static int sbi_ecall_keystone_enclave_handler(unsigned long extid,
 	 * Do not let sbi_ecall_handler overwrite mepc/a0/a1. */
 	out->skip_regs_update = (retval == 0);
 	break;
+#ifndef KEYSTONE_QEMU_EPM_POOL
     case SBI_SM_CREATE_ENCLAVE_V2: {
 	struct keystone_sbi_create_v2 args;
 
@@ -141,6 +147,7 @@ static int sbi_ecall_keystone_enclave_handler(unsigned long extid,
 	}
 	break;
     }
+#endif
     case SBI_SM_CALL_PLUGIN:
 	retval = sbi_sm_call_plugin(regs->a0, regs->a1, regs->a2, regs->a3);
 	break;

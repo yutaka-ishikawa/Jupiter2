@@ -22,6 +22,11 @@ int keystone_create_enclave(struct file *filep, unsigned long arg)
 	(struct keystone_ioctl_create_enclave *)arg;
 
     struct enclave *enclave;
+#ifdef KEYSTONE_QEMU_EPM_POOL
+    if (!enclp->min_pages || enclp->min_pages > (256UL << 20) / PAGE_SIZE) {
+	return -EINVAL;
+    }
+#endif
     enclave = create_enclave(enclp->min_pages);
 
     if (enclave == NULL) {
@@ -117,6 +122,11 @@ int keystone_finalize_enclave(unsigned long arg)
 	return -EAGAIN;
     }
 
+#ifdef KEYSTONE_QEMU_EPM_POOL
+    if (ret.error == SBI_ERR_SM_ENCLAVE_NO_FREE_RESOURCE) {
+	return -ENOMEM;
+    }
+#endif
     if (ret.error == SBI_ERR_SM_ENCLAVE_CREATE_QUARANTINED) {
 	/* Keep the EID so DESTROY and close consult the SM before freeing. */
 	enclave->eid = ret.value;

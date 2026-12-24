@@ -1,3 +1,4 @@
+#include "epm_pool.h"
 #include "security/security.h"
 #include "sm_trace.h"
 //******************************************************************************
@@ -25,6 +26,11 @@ unsigned long sbi_sm_create_enclave(unsigned long* eid, uintptr_t create_args)
     return SBI_ERR_SM_ENCLAVE_NOT_INITIALIZED;
   }
 #endif
+#ifdef KEYSTONE_QEMU_EPM_POOL
+    if (!pool_host_ram(create_args, sizeof(create_args_local))) {
+	return SBI_ERR_SM_ENCLAVE_ILLEGAL_ARGUMENT;
+    }
+#endif
   SM_TRACE_STAGE("CREATE args-copy begin");
   ret = copy_enclave_create_args(create_args, &create_args_local);
   SM_TRACE_RESULT("CREATE args-copy end", ret);
@@ -38,7 +44,11 @@ unsigned long sbi_sm_create_enclave(unsigned long* eid, uintptr_t create_args)
 
 unsigned long sbi_sm_destroy_enclave(unsigned long eid)
 {
+#ifdef KEYSTONE_QEMU_EPM_POOL
+  if (eid > (unsigned int)-1)
+#else
   if (eid >= ENCL_MAX)
+#endif
     return SBI_ERR_SM_ENCLAVE_INVALID_ID;
   unsigned long ret;
   ret = destroy_enclave((unsigned int)eid);
@@ -47,7 +57,11 @@ unsigned long sbi_sm_destroy_enclave(unsigned long eid)
 
 unsigned long sbi_sm_run_enclave(struct sbi_trap_regs *regs, unsigned long eid)
 {
+#ifdef KEYSTONE_QEMU_EPM_POOL
+  if (eid > (unsigned int)-1)
+#else
   if (eid >= ENCL_MAX)
+#endif
     return SBI_ERR_SM_ENCLAVE_INVALID_ID;
   unsigned long rc = run_enclave(regs, (unsigned int) eid);
   if (rc == SBI_ERR_SM_ENCLAVE_SUCCESS) {
@@ -60,7 +74,11 @@ unsigned long sbi_sm_run_enclave(struct sbi_trap_regs *regs, unsigned long eid)
 
 unsigned long sbi_sm_resume_enclave(struct sbi_trap_regs *regs, unsigned long eid)
 {
+#ifdef KEYSTONE_QEMU_EPM_POOL
+  if (eid > (unsigned int)-1)
+#else
   if (eid >= ENCL_MAX)
+#endif
     return SBI_ERR_SM_ENCLAVE_INVALID_ID;
   unsigned long ret;
   ret = resume_enclave(regs, (unsigned int) eid);

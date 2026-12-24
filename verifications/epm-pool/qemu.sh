@@ -46,6 +46,9 @@ case $2 in
             chmod 600 "$stage/opt/tls_sample/key.pem"
         fi ;;
 esac
+if [[ ${EPM_MODE:-baseline} == pool ]]; then
+    touch "$stage/epm-pool"
+fi
 python3 - "$stage" >"$tmp/list" <<'PY'
 import os
 from pathlib import Path
@@ -66,6 +69,12 @@ print('nod /dev/console 0600 0 0 c 5 1')
 PY
 "$linux/usr/gen_init_cpio" "$tmp/list" >"$tmp/init.cpio"
 cp "$tee/boot-pmp16-utm.dtb" "$tmp/go.dtb"
+if [[ ${EPM_MODE:-baseline} == pool ]]; then
+    node=/reserved-memory/epm@150000000
+    fdtput -c "$tmp/go.dtb" "$node"
+    fdtput -t x "$tmp/go.dtb" "$node" reg 1 50000000 0 10000000
+    fdtput "$tmp/go.dtb" "$node" no-map
+fi
 read -ra seed <<<"$(od -An -v -tx4 -N32 -w32 /dev/urandom)"
 fdtput -t x "$tmp/go.dtb" /chosen rng-seed "${seed[@]}"
 image=$linux/arch/riscv/boot/Image

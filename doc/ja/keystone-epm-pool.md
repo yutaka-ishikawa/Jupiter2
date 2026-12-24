@@ -1,6 +1,6 @@
 # Jupiter2 の複数 Enclave 向け EPM プール設計
 
-**設計案・未実装**　基準は `Keystone-optee-ftpm-ima-integration-v1`（`f89c783`）。
+**設計案・[QEMU 試作の進捗](keystone-epm-progress.md)**　基準は `Keystone-optee-ftpm-ima-integration-v1`（`f89c783`）。
 最初の目標は OP-TEE、fTPM、IMA を維持したまま、TLS サーバとクライアントを
 独立したホストプロセスから生成し、異なる hart で同時実行すること。
 4 MiB は最小割り当て単位であり、Enclave ごとに必要な容量を指定できる。

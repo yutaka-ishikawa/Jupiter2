@@ -13,7 +13,7 @@ import sys
 
 SOURCES = [
     'verification.c', 'security/security.c', 'rng/rng.c', 'attest.c', 'cpu.c', 'crypto.c', 'enclave.c', 'ipi.c',
-    'k3_pmp_ipi_transport.c', 'pmp.c', 'sm.c', 'sm-sbi.c',
+    'k3_pmp_ipi_transport.c', 'pmp.c', 'epm_pool.c', 'sm.c', 'sm-sbi.c',
     'sm-sbi-opensbi.c', 'sbi_trap_hack.c', 'thread.c',
     'plugins/multimem.c', 'plugins/plugins.c',
     'sha3/sha3.c', 'ed25519/fe.c', 'ed25519/ge.c',
@@ -35,6 +35,7 @@ def main():
                    help='Hardware inventory: 16/32 mixed (default), or strict QEMU16')
     p.add_argument('--dev-embedded-key', action='store_true',
                    help='Diagnostic only: compile with build-time-generated dev key. Never production.')
+    p.add_argument('--qemu-epm-pool', action='store_true', help='K3 QEMU only, no physical DMA isolation')
     p.add_argument("--trace", action="store_true", help="Enable SM progress markers for hang diagnosis")
     p.add_argument("--rng", choices=["auto", "zkr", "jupiter2", "counter"], default="auto")
     p.add_argument("--crypto", choices=["unavailable", "qemu-dev"], default="unavailable")
@@ -65,6 +66,8 @@ def main():
         raise SystemExit("KEYSTONE_MULTIMEM must be 0 or 1")
     if os.environ.get("KEYSTONE_VERIFICATION") == "1":
         flags.append("-DKEYSTONE_VERIFICATION=1")
+    if a.qemu_epm_pool:
+        flags.append('-DKEYSTONE_QEMU_EPM_POOL=1')
     if a.trace:
         flags.append("-DKEYSTONE_SM_TRACE=1")
     if a.dev_embedded_key:

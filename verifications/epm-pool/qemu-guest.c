@@ -52,10 +52,15 @@ epm_guest(const char *which)
 	return 1;
     }
 
+    if (!access("/epm-pool", F_OK)) {
+	setenv("EPM_MODE", "pool", 1);
+    } else {
+	setenv("EPM_MODE", "baseline", 1);
+    }
     pid = fork();
     if (!pid) {
 	execl("/usr/bin/python3.13", "python3.13", "-B", "-S", "-u",
-	      "/opt/epm/run.py", "--mode", "baseline", which,
+	      "/opt/epm/run.py", "--mode", getenv("EPM_MODE"), which,
 	      "--tls", "/opt/tls_sample", (char *)NULL);
 	perror("exec python");
 	_exit(127);

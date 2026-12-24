@@ -2,7 +2,11 @@
 
 struct sbiret sbi_sm_create_enclave(struct keystone_sbi_create_t* args) {
   return sbi_ecall(SBI_EXT_EXPERIMENTAL_KEYSTONE_ENCLAVE,
+#ifdef KEYSTONE_QEMU_EPM_POOL
+      SBI_SM_CREATE_POOL,
+#else
       SBI_SM_CREATE_ENCLAVE,
+#endif
       (unsigned long) args, 0, 0, 0, 0, 0);
 }
 

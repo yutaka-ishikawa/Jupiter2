@@ -17,6 +17,7 @@
 #define SBI_SM_RESUME_ENCLAVE    2005
 /* K3 extension: explicit versioned CREATE, old firmware rejects the FID. */
 #define SBI_SM_CREATE_ENCLAVE_V2 2006
+#define SBI_SM_CREATE_POOL       2007
 #define FID_RANGE_HOST           2999
 
 /* 3000-3999 are called by enclave */

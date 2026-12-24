@@ -1,3 +1,4 @@
+#include "epm_pool.h"
 //******************************************************************************
 // Copyright (c) 2018, The Regents of the University of California (Regents).
 // All Rights Reserved. See LICENSE for license details.
@@ -825,7 +826,11 @@ static int napot_region_init(uintptr_t start, uint64_t size, enum pmp_priority p
     case PMP_PRI_SHARED_UTM: {
       reg_idx = K3_BOOT_SHARED_UTM;
       if (!sbi_hart_keystone_has_utm_guard() ||
-          !k3_pmp_index_allowed(reg_idx) || TEST_BIT(reg_bitmap, reg_idx)) {
+          !k3_pmp_index_allowed(reg_idx)
+#ifndef KEYSTONE_QEMU_EPM_POOL
+          || TEST_BIT(reg_bitmap, reg_idx)
+#endif
+          ) {
         PMP_ERROR(SBI_ERR_SM_PMP_REGION_MAX_REACHED, "UTM slot unavailable");
       }
       break;
@@ -945,3 +950,28 @@ uint64_t pmp_region_get_size(region_id i)
     return region_get_size(i);
   return 0;
 }
+
+#ifdef KEYSTONE_QEMU_EPM_POOL
+/* The whole-pool descriptor permanently owns register 13. A run descriptor
+ * describes a subrange and only replaces the guard on the current hart. */
+int
+pool_pmp_region(uintptr_t base, size_t size, int *rid)
+{
+    int idx;
+
+    if (size < POOL_BLOCK || size > POOL_BYTES || (size & (size - 1)) ||
+	(base & (size - 1)) || base < POOL_BASE ||
+	base > POOL_BASE + POOL_BYTES - size || !k3_pmp_index_allowed(13)) {
+	return -1;
+    }
+    spin_lock(&pmp_lock);
+    idx = get_free_region_idx();
+    if (idx >= 0) {
+	region_init(idx, base, size, PMP_A_NAPOT, 0, 13);
+	SET_BIT(region_def_bitmap, idx);
+	*rid = idx;
+    }
+    spin_unlock(&pmp_lock);
+    return idx < 0 ? -1 : 0;
+}
+#endif

@@ -14,6 +14,9 @@ ifeq ($(KEYSTONE_SDK_DIR),)
 endif
 
 	ccflags-y := -I$(KEYSTONE_SDK_DIR)/include/shared
+ifeq ($(KEYSTONE_QEMU_EPM_POOL),1)
+	ccflags-y += -DKEYSTONE_QEMU_EPM_POOL=1
+endif
 else
 
 PWD := $(shell pwd)

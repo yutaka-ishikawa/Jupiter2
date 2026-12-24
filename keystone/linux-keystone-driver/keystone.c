@@ -82,18 +82,18 @@ static int keystone_mmap_locked(struct file *filp, struct vm_area_struct *vma)
     vsize = vma->vm_end - vma->vm_start;
 
     if (enclave->is_init) {
-	if (vsize > PAGE_SIZE) {
+	if (vsize > PAGE_SIZE || vma->vm_pgoff >= epm->size >> PAGE_SHIFT) {
 	    return -EINVAL;
 	}
 	paddr = epm->pa + (vma->vm_pgoff << PAGE_SHIFT);
-	remap_pfn_range(vma, vma->vm_start, paddr >> PAGE_SHIFT, vsize,
+	return remap_pfn_range(vma, vma->vm_start, paddr >> PAGE_SHIFT, vsize,
 			vma->vm_page_prot);
     } else {
 	psize = utm->size;
 	if (vsize > psize) {
 	    return -EINVAL;
 	}
-	remap_pfn_range(vma, vma->vm_start, __pa(utm->ptr) >> PAGE_SHIFT, vsize,
+	return remap_pfn_range(vma, vma->vm_start, __pa(utm->ptr) >> PAGE_SHIFT, vsize,
 			vma->vm_page_prot);
     }
     return 0;

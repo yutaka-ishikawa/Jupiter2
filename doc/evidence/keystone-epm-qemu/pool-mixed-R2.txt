@@ -1,0 +1,100 @@
+# K3 QEMU mixed R2 pool - UART excerpt
+3eb533eceed32cf7e3f579fd78480fd5d543d8475e28a06dab5a7aa688401762  uart.log
+[EPM] hart=0 pool deny verified
+[EPM] hart=5 pool deny verified
+[EPM] hart=2 pool deny verified
+[EPM] hart=14 pool deny verified
+[EPM] hart=10 pool deny verified
+[EPM] hart=4 pool deny verified
+[EPM] hart=8 pool deny verified
+[EPM] hart=12 pool deny verified
+[EPM] hart=6 pool deny verified
+[EPM] hart=11 pool deny verified
+[EPM] hart=13 pool deny verified
+[EPM] hart=15 pool deny verified
+[EPM] hart=3 pool deny verified
+[EPM] hart=7 pool deny verified
+[EPM] hart=9 pool deny verified
+[EPM] hart=1 pool deny verified
+[    0.000000] OF: reserved mem: 0x0000000150000000..0x000000015fffffff (262144 KiB) nomap non-reusable epm@150000000
+[K3-PMP] PMP retained on restarted hart=1
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 1: -1
+[    1.872763] CPU1: failed to come online
+[K3-PMP] PMP retained on restarted hart=2
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 2: -1
+[    3.405879] CPU2: failed to come online
+[K3-PMP] PMP retained on restarted hart=3
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 3: -1
+[    4.921126] CPU3: failed to come online
+[K3-PMP] PMP retained on restarted hart=4
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 4: -1
+[    6.105906] CPU4: failed to come online
+[K3-PMP] PMP retained on restarted hart=5
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 5: -1
+[    7.438531] CPU5: failed to come online
+[K3-PMP] PMP retained on restarted hart=6
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 6: -1
+[    8.716328] CPU6: failed to come online
+[K3-PMP] PMP retained on restarted hart=7
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 7: -1
+[    9.978534] CPU7: failed to come online
+[K3-PMP] PMP retained on restarted hart=8
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 8: -1
+[   11.175744] CPU8: failed to come online
+[K3-PMP] PMP retained on restarted hart=9
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 9: -1
+[   12.383112] CPU9: failed to come online
+[K3-PMP] PMP retained on restarted hart=10
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 10: -1
+[   13.569326] CPU10: failed to come online
+[K3-PMP] PMP retained on restarted hart=11
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 11: -1
+[   14.808853] CPU11: failed to come online
+[K3-PMP] PMP retained on restarted hart=12
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 12: -1
+[   15.931575] CPU12: failed to come online
+[K3-PMP] PMP retained on restarted hart=13
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 13: -1
+[   16.994528] CPU13: failed to come online
+[K3-PMP] PMP retained on restarted hart=14
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 14: -1
+[   18.187177] CPU14: failed to come online
+[K3-PMP] PMP retained on restarted hart=15
+[K3-PMP] FAIL nonfree Keystone slot=13 prot=0x18
+K3 A1-E: root PMP readback failed on Hart 15: -1
+[   19.268187] CPU15: failed to come online
+[   19.268969] smp: Brought up 1 node, 1 CPU
+[   55.064016] IMA_GUEST_RESULT=0
+[   66.025906] keystone_enclave: EPM allocated: 4194304 bytes at 106000000 (buddy)
+[SM-TRACE] hart=0 sbi.enter a=2007 b=0xffffffff800122aa
+[SM/K3] admission denied: hart=1 state=2 expected=0
+[SM/K3] Keystone SBI function 2007 unavailable: admission checks failed
+[   66.041525] keystone_enclave: keystone_create_enclave: SBI call failed with error code 100100
+[   68.228888] EPM_RESULT R2 1
+[   68.877907] reboot: Power down
+# input SHA256
+64fbf2f9a11367154afa2b3cdf7f79132a642b299e4ee0718a3f8f761077a27e  qemu-system-riscv64
+13e3302b26b334121cd6452630e39e215c41a28ecde8b519dfbf24aee7ef0141  Image
+808855ceb6ab25dcc64b75ada4f8363a14cc55b8e4385f5ab3e9c05fc7f31be5  fw_dynamic.bin
+da75ad15666f9f93021ce096d29ed9d6c253b1779b13690115bab208f47c9584  tee.elf
+2a49f4fc3b3e78041535474b4e08eeb3de9bc02d49a0a3b650558c38b35526e7  keystone-driver.ko
+df78c9dca73f6c62619c53109801cca4f37a921c1315bbc0dd4f66ea27eab6cf  boot-pmp16-utm.dtb
+5ef950ba55dca07fbf384caa367311079e49f9f79997a92165a27359f33d06ee  go.dtb
+25e9a9d38497a2610d439ca270e79f034ee73d5a457d80716adc05cf7ab63a30  init.cpio
+43500397d77a419206d89d3b6dd309838c8560e7b9db64d4b9e48d3ec306e1e6  init
+3503c7c3d8158bdfc0c89a029db94db9b8c3e503e02e964c5a627afc2c4a7fb7  tee-supplicant
+1089aec41405c2e562cd72bfb3bbd32deaee48bcc19e18992f6f012960b8c489  bc50d971-d4c9-42c4-82cb-343fb7f37896.ta
