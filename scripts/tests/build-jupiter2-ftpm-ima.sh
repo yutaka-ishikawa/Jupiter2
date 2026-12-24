@@ -51,6 +51,12 @@ if ! git -C "$IMA_TREE" apply --reverse --check "$PATCH" 2>/dev/null; then
 fi
 
 cp "$TESTS/jupiter2-ftpm-ima.config" "$LINUX_OUT/.config"
+if [[ ${EPM_GUEST:-0} == 1 ]]; then
+    "$IMA_TREE/linux-k3/scripts/config" --file "$LINUX_OUT/.config" \
+        -e NET -e INET -e UNIX -e BINFMT_SCRIPT -e PROC_FS -e SYSFS \
+        -e TMPFS -e PRINTK_TIME -e POSIX_TIMERS -e EPOLL -e EVENTFD \
+        -e SHMEM -e MULTIUSER -e TTY -e UNIX98_PTYS
+fi
 make -C "$IMA_TREE/linux-k3" O="$LINUX_OUT" ARCH=riscv \
     CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
 make -C "$IMA_TREE/linux-k3" O="$LINUX_OUT" ARCH=riscv \

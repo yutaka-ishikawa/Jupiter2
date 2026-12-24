@@ -13,3 +13,10 @@ guest: $(OUT)/baseline
 $(OUT)/baseline: baseline.cpp $(LIBS) Makefile
 	mkdir -p $(OUT)
 	$(CROSS_COMPILE)g++ $(CCFLAGS) -Wall -Wextra -Werror -std=c++17 -include cstdint -I$(SDK_DIR)/include $< $(LIBS) -o $@
+
+.PHONY: qemu-init
+qemu-init: $(OUT)/init
+
+$(OUT)/init: ../../scripts/tests/jupiter2-ftpm-ima.c qemu-guest.c Makefile
+	mkdir -p $(OUT)
+	$(CROSS_COMPILE)gcc $(CCFLAGS) -DEPM_GUEST -O2 -Wall -Wextra -Werror -static $(filter %.c,$^) -o $@

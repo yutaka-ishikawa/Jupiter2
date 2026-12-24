@@ -128,7 +128,12 @@ static int suite(int late)
     return found != 1;
 }
 
-int main(int argc, char **argv)
+#ifdef EPM_GUEST
+extern int epm_guest(const char *which);
+#endif
+
+int
+main(int argc, char **argv)
 {
     int fd;
     int rc;
@@ -150,6 +155,18 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IOLBF, 0);
     rc = suite(late);
     printf("IMA_GUEST_RESULT=%d\n", rc);
+#ifdef EPM_GUEST
+    if (!rc) {
+	if (argc != 2 || strlen(argv[1]) != 2 || argv[1][0] != 'R' ||
+	    !strchr("1234", argv[1][1])) {
+	    fprintf(stderr, "Expected one EPM case R1 through R4\n");
+	    rc = 1;
+	} else {
+	    rc = epm_guest(argv[1]);
+	    printf("EPM_RESULT %s %d\n", argv[1], rc);
+	}
+    }
+#endif
     reboot(RB_POWER_OFF);
     return rc;
 }

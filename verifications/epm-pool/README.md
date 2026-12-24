@@ -61,4 +61,43 @@ cat "$out/guest"
 プール実装後は mode=pool に変更する。R2 は両方の FINALIZED 後に A、B の順に実行する。
 ID と物理領域の分離、R3 の 64 MiB 整列・16 ブロック確保も割り当てログで確認する。
 
-[ K3 QEMU での再現試験の記録](../../doc/ja/keystone-epm-qemu.md)
+[K3 QEMU での再現試験の記録](../../doc/ja/keystone-epm-qemu.md)
+
+## K3 QEMU での現行版の再現
+
+この手順では毎回 initramfs を生成してコールドブートする。通常の fTPM 試験の
+init は IMA の確認後に電源断するため、EPM 用の init と交換する。
+EPM_GUEST を指定しない通常の fTPM 試験の動作は変わらない。
+
+1. リポジトリのルートで K3 QEMU、SDK、Eyrie、SM と OpenSBI を準備する。
+   SM の KEYSTONE_SM_TRACE と OpenSBI の K3_PMP_BOOT_TRACE はともに 1 にする。
+   OP-TEE は make optee-coexist と make optee-coexist-test で構築し、
+   .build-k3/optee-coexist に out/core/tee.elf と boot-pmp16-utm.dtb を用意する。
+2. EPM_GUEST=1 make ftpm-ima で fTPM、supplicant、ネットワーク有効の Linux を用意する。
+   カーネルと同じソース・出力ディレクトリで Keystone モジュールを構築する。
+3. RV64 用 Debian 13 の実行環境を専用ディレクトリに展開する。
+   PYROOT はそのルートで usr/bin/python3.13 と usr/lib が必要。
+   このディレクトリの usr 以下をゲストへコピーするため、ホストの / を指定しない。
+   パッケージは python3.13-minimal、libpython3.13-minimal、libpython3.13-stdlib、
+   libc6、libgcc-s1、libstdc++6、zlib1g、libssl3t64、libexpat1、libbz2-1.0、
+   liblzma5、libffi8、libmpdec4 を用いた。
+4. R3 と R4 には TLS 用の Eyrie と loader を含む tar-keystone の展開先を指定する。
+   R3 では鍵もホストも不要。R4 では host、cert.pem、key.pem も読み込む。
+   パスには空白を含めず、試験専用の鍵を使う。
+
+```sh
+export LINUX_OUT="$PWD/.build-k3/ftpm-ima-linux"
+export KEYSTONE_SDK_DIR="$PWD/keystone/sdk"
+make -C "$LINUX_OUT" ARCH=riscv CROSS_COMPILE=riscv64-linux-gnu- \
+    M="$PWD/keystone/linux-keystone-driver" modules
+make -C verifications/epm-pool guest qemu-init
+export PYROOT="$PWD/.build-k3/python-rv64"
+export TLS_DIR="$PWD/.build-k3/tls_sample"
+bash verifications/epm-pool/qemu.sh mixed R3
+```
+
+QEMU と SBI で実行ファイルと fw_dynamic.bin のパスを指定できる。
+同じ手順で R4、R1、R2 を個別に指定し、uniform16 でも比較する。
+既定の出力先は verifications/epm-pool/build/構成-試験ID/ の uart.log と SHA256SUMS。
+再実行時は OUT で別の保存先を指定する。initramfs は一時ファイルで終了時に消去する。
+UART の EPM_RESULT はゲストの終了値。上記の SM と Linux の照合は別途必要。
