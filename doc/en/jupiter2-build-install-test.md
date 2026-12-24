@@ -460,7 +460,7 @@ Keep `TEE_BIN` and `TEE_ELF` from Section 1.2 in the same shell. Generate the FI
 Package the driver in README Section 3.8 and deploy both the new Linux DTB and driver.
 
 ```bash
-if make jupiter2-epm JOBS=20; then
+if make --no-print-directory jupiter2-epm JOBS=20; then
     SBI="$PWD/.build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic"
     OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
     VARIANT=keystone

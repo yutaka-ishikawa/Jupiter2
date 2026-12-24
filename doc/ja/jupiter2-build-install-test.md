@@ -431,7 +431,7 @@ README の 3.8 節でドライバを配布用にまとめ、実機では Linux D
 [対象のメモリ配置と確認手順](jupiter2-epm.md)
 
 ```bash
-if make jupiter2-epm JOBS=20; then
+if make --no-print-directory jupiter2-epm JOBS=20; then
     SBI="$PWD/.build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic"
     OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
     VARIANT=keystone
@@ -442,7 +442,7 @@ fi
 ```
 
 このブロックでは Keystone SM と OpenSBI 本体を既定の `-Oz` でビルドし、リンクに `--gc-sections --hash-style=gnu` を使用します。
-SM のみ `-Os` に変更する場合は `make jupiter2-epm JOBS=20 KEYSTONE_SM_OPT_LEVEL=s` と指定します。
+SM のみ `-Os` に変更する場合は `make --no-print-directory jupiter2-epm JOBS=20 KEYSTONE_SM_OPT_LEVEL=s` と指定します。
 ルートのMakefileが `KEYSTONE_SM_OPT_LEVEL` をexportし、
 `scripts/build_keystone_sm.sh` が値を `--opt-level` としてSMのコンパイルに渡します。
 実際のSMフラグは `.build-k3/firmware/sm-build-options.json` で確認できます。

@@ -31,7 +31,7 @@ CMA は reg のない動的予約で、alloc-ranges と size から位置を確�
    VARIANT は同節のとおり設定する。カーネル、SDK、Eyrie の前提条件も同じ。
 
 ```bash
-make jupiter2-epm JOBS=20
+make --no-print-directory jupiter2-epm JOBS=20
 SBI="$PWD/.build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic"
 OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
 VARIANT=keystone
