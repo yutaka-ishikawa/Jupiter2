@@ -141,6 +141,7 @@
 | KSB-113 | Jupiter2 実機でドライバが ENODEV | Linux DT の EPM ノード名の表記差 | aaf08af3 で両表記に対応。Jupiter2 実機で動作確認済み。[詳細](#ksb-113) |
 | KSB-077 | KeystoneのPMP初期化で設定ビットが別の枠に残る | `pmp_init()` が `PMP_SET` の更新値をループ間で再利用 | K3で枠ごとの消去に修正、QEMUで枠13の拒否が解消 |
 | KSB-041 | attestor統合時に負荷・2 OCALLのループを削除 | samples統合の変更 | 復元済・Sstc on/off実QEMU PASS |
+| KSB-114 | Jupiter2 EPM ビルド時の Invalid kernel release | 再帰 make のディレクトリ表示 | 手順に回避策を記載 |
 
 「取込コード」は本リポジトリで修正前のコードを確認できるという意味。
 KSB-010およびKSB-045〜056以外の上流所在・上流最新の修正状態は、この台帳で新たに照合したものではない。
@@ -2463,3 +2464,14 @@ aaf08af3 で従来名が見つからない場合に実機名を検索する。�
 利用者から、aaf08af3 の修正を含む cdd621be で Milk-V Jupiter2 実機の
 Keystone EPM プール構成が正常に動作したとの報告を受けた。KSB-113 は解決済み。
 今回の報告ではモジュールの BTF セクションを削除したかどうかは未確認。
+
+### KSB-114 Jupiter2 EPM ビルド時の Invalid kernel release
+
+利用者から、第1.4節でドライバーのビルド後に `scripts/build-install-keystone.sh` が
+`Invalid kernel release` で終了する環境があるとの報告を受けた。
+再帰 make のディレクトリ表示が `kernelrelease` の標準出力に混ざると、
+`RELEASE` の形式検査に失敗し、overlay の作成が止まる。
+
+GNU Make 4.4.1 で `MAKEFLAGS=w` を設定した最小構成で再現し、
+cd7797c で手順に追加した `--no-print-directory` で検査が通ることを確認した。
+ビルドスクリプトは変更していない。報告環境のフラグ、フルビルド、実機動作は未確認。
