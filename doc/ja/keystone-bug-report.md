@@ -138,7 +138,7 @@
 | KSB-110 | QEMU が別名のドライバをロードできない | initramfs に元の名前で格納 | bfd21159、別名での比較試験に成功。[詳細](#ksb-110) |
 | KSB-111 | 初期 EPM 候補が実機 CMA に重なる | 動的予約の alloc-ranges の見落とし | f309e14b で配置変更と拒否試験。[詳細](#ksb-111) |
 | KSB-112 | 32 GiB QEMU の初回 SM 起動が失敗 | SM から OpenSBI 内部の DTB アドレスを直接参照 | f309e14b で OpenSBI 内の取得関数に変更。[詳細](#ksb-112) |
-| KSB-113 | Jupiter2 実機でドライバが ENODEV | Linux DT の EPM ノード名の表記差 | aaf08af3 で両表記に対応。実機再試験待ち。[詳細](#ksb-113) |
+| KSB-113 | Jupiter2 実機でドライバが ENODEV | Linux DT の EPM ノード名の表記差 | aaf08af3 で両表記に対応。Jupiter2 実機で動作確認済み。[詳細](#ksb-113) |
 | KSB-077 | KeystoneのPMP初期化で設定ビットが別の枠に残る | `pmp_init()` が `PMP_SET` の更新値をループ間で再利用 | K3で枠ごとの消去に修正、QEMUで枠13の拒否が解消 |
 | KSB-041 | attestor統合時に負荷・2 OCALLのループを削除 | samples統合の変更 | 復元済・Sstc on/off実QEMU PASS |
 
@@ -2457,4 +2457,9 @@ Jupiter2 向け keystone/linux-keystone-driver/keystone.c は epm@160000000
 のみを検索するため、BTF 検証エラーを回避した後も初期化時に
 「missing or invalid Jupiter2 EPM reservation」を出して ENODEV を返した。
 aaf08af3 で従来名が見つからない場合に実機名を検索する。属性・範囲の検査は維持。
-ソース差分のみ確認。再ビルド、実機ロード、TLS 通信は未確認。BTF の問題は別件。
+
+**実機確認結果（Keystone-optee-ftpm-ima-integration-v2）**
+
+利用者から、aaf08af3 の修正を含む cdd621be で Milk-V Jupiter2 実機の
+Keystone EPM プール構成が正常に動作したとの報告を受けた。KSB-113 は解決済み。
+今回の報告ではモジュールの BTF セクションを削除したかどうかは未確認。
