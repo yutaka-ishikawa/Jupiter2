@@ -34,7 +34,8 @@ mv "$stage/opt/epm/init" "$stage/init"
 ln -s /init "$stage/ima-ftpm-prepare"
 printf 'Jupiter2 fTPM IMA test probe\n' >"$stage/ima-probe"
 cp "$ftpm/ta/$uuid.ta" "$stage/lib/optee_armtz/"
-cp "$ftpm/client/tee-supplicant/tee-supplicant" "$driver" \
+cp "$driver" "$stage/keystone-driver.ko"
+cp "$ftpm/client/tee-supplicant/tee-supplicant" \
     "$linux/drivers/char/tpm/tpm_ftpm_tee.ko" "$stage/"
 case $2 in
     R3|R4)
