@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import signal
 import subprocess as sp
+import time
 from contextlib import ExitStack
 
 
@@ -98,6 +99,11 @@ def main():
     else:
         os.chdir(Path(__file__).resolve().parent)
         files += ["runner", "eapp"]
+    clock = Path("/epm-clock")
+    if args.case == "R4" and clock.exists():
+        before = int(time.time())
+        time.clock_settime(time.CLOCK_REALTIME, int(clock.read_text()))
+        print(f"QEMU CLOCK before={before} after={int(time.time())}", flush=True)
     print("BOOT", Path("/proc/sys/kernel/random/boot_id").read_text().strip())
     for name in files:
         print(hashlib.sha256(Path(name).read_bytes()).hexdigest(), name)

@@ -249,7 +249,22 @@ int __keystone_destroy_enclave(unsigned int ueid)
     }
 
     if (enclave->eid != (unsigned long)-1) {
+#ifdef KEYSTONE_QEMU_EPM_POOL
+	/* Another DESTROY may be scrubbing a large allocation. Retry
+	 * only a pre-dispatch refusal, never a partially completed call. */
+	unsigned long deadline = jiffies + 10 * HZ;
+
+	for (;;) {
+	    ret = sbi_sm_destroy_enclave(enclave->eid);
+	    if (ret.error != SBI_ERR_INVALID_STATE ||
+		time_after_eq(jiffies, deadline)) {
+		break;
+	    }
+	    msleep(20);
+	}
+#else
 	ret = sbi_sm_destroy_enclave(enclave->eid);
+#endif
 	if (ret.error == SBI_ERR_INVALID_STATE) {
 	    return -EAGAIN;
 	}

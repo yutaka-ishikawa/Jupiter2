@@ -25,6 +25,60 @@ void swap_prev_mstatus(struct thread_state* thread, struct sbi_trap_regs* regs, 
   regs->mstatus = (current_mstatus & ~mstatus_mask) | tmp;
 }
 
+#ifdef KEYSTONE_QEMU_EPM_POOL
+/* RV64D, SM built with the integer calling convention. Exchange all FP
+ * registers even when the incoming context has FS=Off. Restore the live
+ * FS bits before swap_prev_smode_csrs snapshots the outgoing sstatus. */
+static void
+swap_fp(struct thread_state *thread)
+{
+    unsigned long status = csr_read_set(mstatus, MSTATUS_FS);
+    unsigned long old;
+
+    asm volatile("fscsr %0, %1" : "=r"(old) : "r"(thread->fcsr) : "memory");
+    thread->fcsr = old;
+#define SWAP_FP(n) \
+    asm volatile("ld %0, %1\n\t" \
+		 "fsd f" #n ", %1\n\t" \
+		 "fmv.d.x f" #n ", %0" \
+		 : "=&r"(old), "+m"(thread->fp[n]) : : "memory")
+    SWAP_FP(0);
+    SWAP_FP(1);
+    SWAP_FP(2);
+    SWAP_FP(3);
+    SWAP_FP(4);
+    SWAP_FP(5);
+    SWAP_FP(6);
+    SWAP_FP(7);
+    SWAP_FP(8);
+    SWAP_FP(9);
+    SWAP_FP(10);
+    SWAP_FP(11);
+    SWAP_FP(12);
+    SWAP_FP(13);
+    SWAP_FP(14);
+    SWAP_FP(15);
+    SWAP_FP(16);
+    SWAP_FP(17);
+    SWAP_FP(18);
+    SWAP_FP(19);
+    SWAP_FP(20);
+    SWAP_FP(21);
+    SWAP_FP(22);
+    SWAP_FP(23);
+    SWAP_FP(24);
+    SWAP_FP(25);
+    SWAP_FP(26);
+    SWAP_FP(27);
+    SWAP_FP(28);
+    SWAP_FP(29);
+    SWAP_FP(30);
+    SWAP_FP(31);
+#undef SWAP_FP
+    csr_write(mstatus, status);
+}
+#endif
+
 /* Swaps the entire s-mode visible state, general registers and then csrs */
 void swap_prev_state(struct thread_state* thread, struct sbi_trap_regs* regs, int return_on_resume)
 {
@@ -41,6 +95,9 @@ void swap_prev_state(struct thread_state* thread, struct sbi_trap_regs* regs, in
 
   prev[0] = !return_on_resume;
 
+#ifdef KEYSTONE_QEMU_EPM_POOL
+    swap_fp(thread);
+#endif
   swap_prev_smode_csrs(thread);
 
   return;
@@ -93,6 +150,12 @@ void clean_state(struct thread_state *state)
     prev = (uintptr_t *)&state->prev_state;
 #ifdef KEYSTONE_K3_PMP_N_REG
     state->enclave_timer_deadline = ~(u64)0;
+#ifdef KEYSTONE_QEMU_EPM_POOL
+    for (i = 0; i < 32; i++) {
+	state->fp[i] = 0;
+    }
+    state->fcsr = 0;
+#endif
 #endif
     for (i = 1; i < 32; i++) {
 	prev[i] = 0;

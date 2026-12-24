@@ -44,6 +44,8 @@ case $2 in
         if [[ $2 == R4 ]]; then
             cp "$TLS_DIR"/{host,key.pem,cert.pem} "$stage/opt/tls_sample/"
             chmod 600 "$stage/opt/tls_sample/key.pem"
+            # The K3 guest has no battery-backed RTC. Use the build host clock.
+            date -u +%s >"$stage/epm-clock"
         fi ;;
 esac
 if [[ ${EPM_MODE:-baseline} == pool ]]; then

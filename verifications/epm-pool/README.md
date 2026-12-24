@@ -58,7 +58,7 @@ cat "$out/guest"
 - R4 は現行版で R3 と同じ失敗と ptapi_create failed を確認し、クライアント未起動を記録する。
   pool では Listening 後に 1,024 bytes × 100 往復し、終了後に再試行する。
 
-プール実装後は mode=pool に変更する。R2 は両方の FINALIZED 後に A、B の順に実行する。
+プール版では --mode pool を使う。R2 は両方の FINALIZED 後に A、B の順に実行する。
 ID と物理領域の分離、R3 の 64 MiB 整列・16 ブロック確保も割り当てログで確認する。
 
 [K3 QEMU での再現試験の記録](../../doc/ja/keystone-epm-qemu.md)
@@ -101,3 +101,31 @@ QEMU と SBI で実行ファイルと fw_dynamic.bin のパスを指定できる
 既定の出力先は verifications/epm-pool/build/構成-試験ID/ の uart.log と SHA256SUMS。
 再実行時は OUT で別の保存先を指定する。initramfs は一時ファイルで終了時に消去する。
 UART の EPM_RESULT はゲストの終了値。上記の SM と Linux の照合は別途必要。
+
+### 案 A の QEMU 試験
+
+SM とドライバの両方を KEYSTONE_QEMU_EPM_POOL=1 でビルドする。
+上記の環境変数とゲストを準備し、SBI にプール版 fw_dynamic.bin を指定する。
+run.py の変更後は make -C verifications/epm-pool guest でゲストのコピーを更新する。
+
+```sh
+export EPM_MODE=pool
+for mode in mixed uniform16
+do
+    for test in R1 R2 R3 R4
+    do
+        bash verifications/epm-pool/qemu.sh "$mode" "$test" || exit 1
+    done
+done
+```
+
+R4 の initramfs に作成時の UNIX 時刻を入れ、ゲスト内で TLS 開始前に
+CLOCK_REALTIME を設定する。試験ホストの時計と localhost 用証明書の期限を
+事前に確認すること。証明書検証は有効のままとする。この時刻は信頼できる
+時刻源として実機に転用できない。
+
+UART で全 16 CPU、再起動 15 hart、pool deny verified が初回 16 と再起動 15、
+IMA PCR 10、SBI 2007 と各 eid の確保・解放を確認する。
+R4 では 16 ブロックずつの独立した領域、TLS 100 往復を 2 セット、
+サーバーとクライアントの正常終了を確認する。ログに残る既存の edgecall
+ゲストの固定表示 SBI 2001 は実際の CREATE 番号の判定に使わない。
