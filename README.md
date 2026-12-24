@@ -407,6 +407,8 @@ Current `samples/run-qemu.py` The range of the test is different from the usual 
 
 ### 3.7 Prepare OP-TEE Core, fTPM, and the combined FIT
 
+For the standard 32 GiB Pico-ITX configuration, Section 1.4 builds the SM and driver together with `make jupiter2-epm JOBS=20`. Include the Linux bundle from Section 3.8.
+
 Choose the hardware build path for your configuration. Measured Boot is
 enabled by default for the standard Keystone + OP-TEE + fTPM + Linux IMA
 configuration. For OP-TEE only, run `export JUPITER2_MEASURED_BOOT=0` before

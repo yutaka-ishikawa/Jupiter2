@@ -27,7 +27,7 @@ CMA は reg のない動的予約で、alloc-ranges と size から位置を確�
 
 1. [実機用ビルド手順](jupiter2-build-install-test.md)の 1.2 節で対象の OP-TEE Core を作成する。
    Measured Boot の選択、fTPM TA、署名鍵、既存のストレージを維持する。
-2. 同じシェルで 1.4 節の make opensbi を以下に置き換え、SBI、OUT_RAM_BOOT、
+2. 同じシェルで 1.4 節を実行する。以下は同節のビルドと追加の確認コマンド。SBI、OUT_RAM_BOOT、
    VARIANT は同節のとおり設定する。カーネル、SDK、Eyrie の前提条件も同じ。
 
 ```bash

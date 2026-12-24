@@ -455,32 +455,22 @@ FIT for 1.5 s.
 
 ### 1.4 Keystone and OP-TEE are included
 
-Build OpenSBI with Keystone SM. To update Linux, use the common build procedure.
-Prepare Keystone drivers for Linux.
-First of all, the same build in clause 1.2 `TEE_BIN` , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , `TEE_ELF` Make
-1.5 s `VARIANT=keystone` For Pico-ITX, specify 16 frames fixed layout.
-[Linux Kernel Build](#linux-kernel-build)
+For the 32 GiB Pico-ITX, build OpenSBI with the Keystone EPM pool and the matching Linux driver together.
+Keep `TEE_BIN` and `TEE_ELF` from Section 1.2 in the same shell. Generate the FIT and Linux DTB in Section 1.5.
+Package the driver in README Section 3.8 and deploy both the new Linux DTB and driver.
 
 ```bash
-KEYSTONE_SM_OPT_LEVEL=s  # Keystone SMを -Os でビルド
-
-if make opensbi JOBS=20 KEYSTONE_SM_OPT_LEVEL="$KEYSTONE_SM_OPT_LEVEL"; then
+if make jupiter2-epm JOBS=20; then
     SBI="$PWD/.build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic"
     OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
     VARIANT=keystone
 else
-    printf '%s\n' 'OpenSBIのビルドに失敗しました。第1.5節へ進む前にエラーを確認してください。' >&2
+    printf '%s\n' 'Jupiter2 EPM build failed. Resolve the error before Section 1.5.' >&2
     false
 fi
 ```
 
-Keystone SM `-Os` Build.
-`-Oz` If you want to return the first line `KEYSTONE_SM_OPT_LEVEL=s` , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,
-`KEYSTONE_SM_OPT_LEVEL=z` Change to execute.
-Makefile of the route `KEYSTONE_SM_OPT_LEVEL` export
-`scripts/build_keystone_sm.sh` } else { `--opt-level` Pass to SM compilation as
-OpenSBI `-O2` . .
-The actual SM flag is `.build-k3/firmware/sm-build-options.json` . . .
+The default optimization is `-Oz` for both OpenSBI and the SM. Check `.build-k3/firmware/sm-build-options.json` for the SM flags.
 
 In the actual machine build, the first section of the section 1.5 `RW offset 0x80000, runtime 0xfc000, heap 0x30000`
 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .

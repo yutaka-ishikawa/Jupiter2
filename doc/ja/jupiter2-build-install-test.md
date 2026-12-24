@@ -425,29 +425,24 @@ VARIANT=vendor
 
 ### 1.4 KeystoneとOP-TEEを同梱する
 
-**32 GiB Pico-ITX の複数 Enclave 向けビルド**は [EPM 実機手順](jupiter2-epm.md) を参照。
-以下の従来構成の `make opensbi` の代わりに `make jupiter2-epm` を使い、
-同じ出力の Linux DTB とドライバも更新する。
-
-Keystone SM入りOpenSBIをビルドします。Linuxを更新する場合は共通のビルド手順で、
-Linuxと対応するKeystoneドライバを用意します。
-先に1.2節で同じビルドの `TEE_BIN` と `TEE_ELF` を作ります。
-続く1.5節は `VARIANT=keystone` に対してPico-ITX用の16枠固定配置を指定します。
-[Linuxカーネルのビルド](#linux-kernel-build)
+32 GiB Pico-ITX では、EPM プールを有効にした Keystone SM 入り OpenSBI と対応する Linux ドライバを一緒にビルドします。
+1.2 節で作った `TEE_BIN` と `TEE_ELF` を同じシェルで引き継ぎ、1.5 節で FIT と Linux DTB を生成してください。
+README の 3.8 節でドライバを配布用にまとめ、実機では Linux DTB とドライバの両方を更新します。
+[対象のメモリ配置と確認手順](jupiter2-epm.md)
 
 ```bash
-if make opensbi JOBS=20; then
+if make jupiter2-epm JOBS=20; then
     SBI="$PWD/.build-k3/firmware/build-opensbi-k3-keystone/platform/generic/firmware/fw_dynamic"
     OUT_RAM_BOOT="$PWD/work/jupiter2-ram-boot/keystone-optee-$(date +%Y%m%d-%H%M%S)"
     VARIANT=keystone
 else
-    printf '%s\n' 'OpenSBIのビルドに失敗しました。第1.5節へ進む前にエラーを確認してください。' >&2
+    printf '%s\n' 'Jupiter2 EPM のビルドに失敗しました。第1.5節へ進む前にエラーを確認してください。' >&2
     false
 fi
 ```
 
 このブロックでは Keystone SM と OpenSBI 本体を既定の `-Oz` でビルドし、リンクに `--gc-sections --hash-style=gnu` を使用します。
-SM のみ `-Os` に変更する場合は `make opensbi JOBS=20 KEYSTONE_SM_OPT_LEVEL=s` と指定します。
+SM のみ `-Os` に変更する場合は `make jupiter2-epm JOBS=20 KEYSTONE_SM_OPT_LEVEL=s` と指定します。
 ルートのMakefileが `KEYSTONE_SM_OPT_LEVEL` をexportし、
 `scripts/build_keystone_sm.sh` が値を `--opt-level` としてSMのコンパイルに渡します。
 実際のSMフラグは `.build-k3/firmware/sm-build-options.json` で確認できます。

@@ -365,6 +365,8 @@ bash scripts/run-k3.sh --image keystone --pmp-profile mixed
 
 ### 3.7 OP-TEE Core、fTPM、同梱FITを用意する
 
+32 GiB Pico-ITX の標準構成では、1.4 節の `make jupiter2-epm JOBS=20` で SM とドライバを同時にビルドします。3.8 節で Linux 配布用 bundle も作成してください。
+
 開発PCで、構成に応じて実機用ビルド手順を選びます。
 標準のKeystone＋OP-TEE＋fTPM＋Linux IMA構成では、Measured Bootが既定で有効です。
 OP-TEEのみをビルドする場合は、手順1の前に `export JUPITER2_MEASURED_BOOT=0` を実行します。
