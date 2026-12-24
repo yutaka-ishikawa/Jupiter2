@@ -5,6 +5,7 @@
 #include "ipi.h"
 #include "pmp.h"
 #include <sbi/riscv_locks.h>
+#include <sbi/riscv_asm.h>
 #include <sbi/sbi_console.h>
 #include <sbi/sbi_hart.h>
 #include <sbi/sbi_string.h>
@@ -52,6 +53,48 @@ pool_boot(void)
     }
     return pmp_region_init_atomic(POOL_BASE, POOL_BYTES, PMP_PRI_ANY,
 				  &guard, 0);
+}
+
+/* Optional M-mode hook. Never infer ownership from the CSR alone. */
+bool
+k3_pool_matches(unsigned long prot, unsigned long base, unsigned long order)
+{
+    return guard >= 0 && prot == PMP_A_NAPOT && base == POOL_BASE &&
+           order == __builtin_ctzl(POOL_BYTES);
+}
+
+/* A higher priority entry must never shadow the pool on this hart.
+ * Initial/reset admission may install a missing guard. A retained guard
+ * was already checked by OpenSBI and must not be taken down or rewritten. */
+int
+k3_pool_admit(void)
+{
+    unsigned long prot, base, order;
+    unsigned int i;
+
+    for (i = 0; i < 13; i++) {
+	if (pmp_get(i, &prot, &base, &order)) {
+	    return -1;
+	}
+	if (!(prot & PMP_A)) {
+	    continue;
+	}
+	if ((prot & PMP_A) != PMP_A_NAPOT || order >= 64 ||
+	    (base <= POOL_BASE ? POOL_BASE - base < (1UL << order) :
+	     base - POOL_BASE < POOL_BYTES)) {
+	    return -1;
+	}
+    }
+    if (pmp_get(13, &prot, &base, &order)) {
+	return -1;
+    }
+    if (prot & (PMP_A | PMP_L)) {
+	return k3_pool_matches(prot, base, order) ? 0 : -1;
+    }
+    if (pool_deny() || pmp_get(13, &prot, &base, &order)) {
+	return -1;
+    }
+    return k3_pool_matches(prot, base, order) ? 0 : -1;
 }
 
 int

@@ -9,6 +9,8 @@
 #define POOL_BLOCK (4UL << 20)
 #define POOL_BYTES (64 * POOL_BLOCK)
 extern int pool_boot(void);
+extern int k3_pool_admit(void);
+extern bool k3_pool_matches(unsigned long, unsigned long, unsigned long);
 extern int pool_deny(void);
 extern bool pool_host_ram(uintptr_t addr, size_t size);
 extern int pool_reserve(unsigned int eid, size_t bytes, uintptr_t *base,

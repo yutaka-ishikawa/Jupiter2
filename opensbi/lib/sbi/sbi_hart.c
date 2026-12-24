@@ -1470,9 +1470,12 @@ static int k3_optee_pmp_boot_check(struct sbi_scratch *scratch,
     return rc;
 }
 
+extern bool k3_pool_matches(unsigned long, unsigned long, unsigned long)
+    __attribute__((weak));
+
 static int k3_root_pmp_layout_verify(struct sbi_scratch *scratch,
 				     const struct k3_root_pmp_layout *layout,
-				     unsigned short *locked_mask)
+				     unsigned short *locked_mask, bool retained)
 {
     const struct sbi_domain_memregion *reg;
     unsigned long prot, addr, len, expected;
@@ -1498,6 +1501,11 @@ static int k3_root_pmp_layout_verify(struct sbi_scratch *scratch,
 	} else if (i == layout->slots.fallback_index) {
 	    reg = layout->fallback;
 	} else {
+	    if (i == 13 && layout->utm_guard && k3_pool_matches &&
+		retained &&
+		k3_pool_matches(prot, addr, len)) {
+		continue;
+	    }
 	    if (prot & ~(PMP_R | PMP_W | PMP_X)) {
 		K3_PMP_TRACE("FAIL nonfree Keystone slot=%u prot=0x%lx\n", i,
 			     prot);
@@ -1540,7 +1548,7 @@ static int k3_root_pmp_layout_verify(struct sbi_scratch *scratch,
  * Only this trusted result may authorize locks in the CSR shape preflight.
  */
 int sbi_hart_keystone_a1_verify_root_pmp(struct sbi_scratch *scratch,
-					 unsigned short *locked_mask)
+					 unsigned short *locked_mask, bool retained)
 {
     struct k3_root_pmp_layout layout;
     unsigned int bits;
@@ -1567,7 +1575,7 @@ int sbi_hart_keystone_a1_verify_root_pmp(struct sbi_scratch *scratch,
     if (rc) {
 	return rc;
     }
-    return k3_root_pmp_layout_verify(scratch, &layout, locked_mask);
+    return k3_root_pmp_layout_verify(scratch, &layout, locked_mask, retained);
 }
 
 static int k3_keystone_root_pmp_configure(struct sbi_scratch *scratch,
@@ -1628,7 +1636,7 @@ static int k3_keystone_root_pmp_configure(struct sbi_scratch *scratch,
     if (rc) {
 	return rc;
     }
-    rc = k3_root_pmp_layout_verify(scratch, &layout, &locked_mask);
+    rc = k3_root_pmp_layout_verify(scratch, &layout, &locked_mask, false);
     if (rc) {
 	return rc;
     }
@@ -1843,7 +1851,7 @@ int sbi_hart_unmap_saddr(void)
  * Configure empty PMP hardware. Any retained entries must pass the caller's
  * existing full layout readback before the hart can enter S-mode.
  */
-int sbi_hart_keystone_optee_restart_pmp(struct sbi_scratch *scratch)
+int sbi_hart_keystone_optee_restart_pmp(struct sbi_scratch *scratch, bool *retained)
 {
     unsigned int count = sbi_hart_pmp_count(scratch);
     unsigned long prot, addr, len;
@@ -1856,6 +1864,13 @@ int sbi_hart_keystone_optee_restart_pmp(struct sbi_scratch *scratch)
 	    return rc;
 	}
 	if (prot & (PMP_A | PMP_L)) {
+	    /* A partially retained layout must never lose the pool guard. */
+	    if (k3_pool_matches &&
+		(pmp_get(13, &prot, &addr, &len) ||
+		 !k3_pool_matches(prot, addr, len))) {
+		return SBI_EFAIL;
+	    }
+	    *retained = true;
 	    K3_PMP_TRACE("PMP retained on restarted hart=%u\n", current_hartid());
 	    return SBI_OK;
 	}

@@ -26,11 +26,8 @@ unsigned long sbi_sm_create_enclave(unsigned long* eid, uintptr_t create_args)
     return SBI_ERR_SM_ENCLAVE_NOT_INITIALIZED;
   }
 #endif
-#ifdef KEYSTONE_QEMU_EPM_POOL
-    if (!pool_host_ram(create_args, sizeof(create_args_local))) {
-	return SBI_ERR_SM_ENCLAVE_ILLEGAL_ARGUMENT;
-    }
-#endif
+  /* S-mode VA: snapshot via copy_to_sm. Validate staging and UTM
+   * physical ranges on the private copy in create_enclave(). */
   SM_TRACE_STAGE("CREATE args-copy begin");
   ret = copy_enclave_create_args(create_args, &create_args_local);
   SM_TRACE_RESULT("CREATE args-copy end", ret);

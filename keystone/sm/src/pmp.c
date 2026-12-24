@@ -358,6 +358,12 @@ int pmp_init(void)
     for (i = 0; i < PMP_N_REG; i++) {
 #ifdef KEYSTONE_K3_PMP_N_REG
 	/* Preserve every OpenSBI-owned PMP entry and its locked state. */
+#ifdef KEYSTONE_QEMU_EPM_POOL
+	/* Never clear the live pool deny during warm SM initialization. */
+	if (i == 13) {
+	    continue;
+	}
+#endif
 	if (!k3_pmp_index_allowed(i) ||
 	    (i == K3_BOOT_SHARED_UTM && sbi_hart_keystone_has_utm_guard())) {
 	    continue;

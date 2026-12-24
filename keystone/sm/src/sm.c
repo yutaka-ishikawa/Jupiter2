@@ -306,7 +306,7 @@ int sm_init(bool cold_boot)
   }
 
 #ifdef KEYSTONE_QEMU_EPM_POOL
-  if (pool_deny()) {
+  if (k3_pool_admit()) {
       return SBI_ERR_SM_ENCLAVE_PMP_FAILURE;
   }
   sbi_printf("[EPM] hart=%lu pool deny verified\n", csr_read(mhartid));

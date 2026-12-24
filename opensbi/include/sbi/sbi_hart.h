@@ -173,7 +173,7 @@ int sbi_hart_keystone_a1_read_pmp_snapshot(struct sbi_scratch *scratch,
  * only its readback-proven, firmware-owned locked entry mask.
  */
 int sbi_hart_keystone_a1_verify_root_pmp(struct sbi_scratch *scratch,
-                                      unsigned short *locked_mask);
+                                      unsigned short *locked_mask, bool retained);
 struct sbi_domain;
 enum sbi_k3_optee_pmp_profile {
     SBI_K3_OPTEE_PMP_LEGACY,
@@ -189,7 +189,7 @@ const struct sbi_domain *sbi_hart_keystone_optee_host(void);
 const struct sbi_domain *sbi_hart_keystone_optee_domain(void);
 bool sbi_hart_keystone_pico_itx(void);
 int sbi_hart_keystone_optee_boot_policy(struct sbi_scratch *scratch);
-int sbi_hart_keystone_optee_restart_pmp(struct sbi_scratch *scratch);
+int sbi_hart_keystone_optee_restart_pmp(struct sbi_scratch *scratch, bool *retained);
 int sbi_hart_keystone_switch_optee_pmp(const struct sbi_domain *target);
 void sbi_hart_keystone_pmp_block_opensbi(void);
 bool sbi_hart_keystone_pmp_opensbi_blocked(void);

@@ -43,12 +43,15 @@
 #ifdef CONFIG_K3_KEYSTONE_SM
 extern int k3_pmp_sync_initialize(void);
 extern int sm_init(bool cold_boot);
+extern bool k3_pool_matches(unsigned long, unsigned long, unsigned long)
+	__attribute__((weak));
+extern int k3_pool_admit(void) __attribute__((weak));
 extern int k3_keystone_allow_initial_hsm_starts(void);
 extern int k3_pmp_boot_partition_admit(unsigned short, unsigned short, int);
 #include <sbi/k3_a1_csr_preflight.h>
 
 static void k3_keystone_a1_post_pmp_before_smode(struct sbi_scratch *scratch,
-                                                  u32 hartid)
+                                                  u32 hartid, bool retained)
 {
 	struct k3_a1_local_pmp_snapshot snapshot;
 	int rc;
@@ -101,11 +104,20 @@ static void k3_keystone_a1_post_pmp_before_smode(struct sbi_scratch *scratch,
 		 * canonical root mapping, fallback and unused Keystone slots.
 		 */
 		rc = sbi_hart_keystone_a1_verify_root_pmp(scratch,
-						     &verified_root_locks);
+						     &verified_root_locks, retained);
 		if (rc) {
 			sbi_printf("K3 A1-E: root PMP readback failed on Hart %u: %d\n",
 				   hartid, rc);
 			sbi_hart_hang();
+		}
+		/* Project only the verified SM-owned guard onto the boot
+		 * ownership mask. The actual snapshot and CSRs stay intact. */
+		if (k3_pool_matches && retained &&
+		    sbi_hart_keystone_has_utm_guard() &&
+		    k3_pool_matches(measured.entry[13].prot,
+				    measured.entry[13].addr,
+				    measured.entry[13].log2len)) {
+			measured.entry[13].prot = 0;
 		}
 		rc = k3_a1_preflight_local_with_root_locks(&measured, &candidate,
 							 verified_root_locks,
@@ -559,7 +571,7 @@ static void __noreturn init_coldboot(struct sbi_scratch *scratch, u32 hartid)
 	 * still in M-mode and before the HSM path switches into S/U-mode.
 	 * This gate is currently fail-closed until the global proof exists.
 	 */
-	k3_keystone_a1_post_pmp_before_smode(scratch, hartid);
+	k3_keystone_a1_post_pmp_before_smode(scratch, hartid, false);
 	rc = sm_init(true);
 	if (rc) {
 		sbi_printf("K3 Keystone: sm_init unavailable (error %d); S-mode admission denied\n", rc);
@@ -593,6 +605,9 @@ static void __noreturn init_coldboot(struct sbi_scratch *scratch, u32 hartid)
 static void __noreturn init_warm_startup(struct sbi_scratch *scratch,
 					 u32 hartid)
 {
+#ifdef CONFIG_K3_KEYSTONE_SM
+	bool retained = false;
+#endif
 	int rc;
 	unsigned long *count;
 	const struct sbi_platform *plat = sbi_platform_ptr(scratch);
@@ -658,7 +673,7 @@ static void __noreturn init_warm_startup(struct sbi_scratch *scratch,
 	 */
 #ifdef CONFIG_K3_KEYSTONE_SM
     if (sbi_hsm_optee_restart(scratch)) {
-	rc = sbi_hart_keystone_optee_restart_pmp(scratch);
+	rc = sbi_hart_keystone_optee_restart_pmp(scratch, &retained);
     } else
 #endif
     {
@@ -677,7 +692,7 @@ static void __noreturn init_warm_startup(struct sbi_scratch *scratch,
 	 * still in M-mode and before the HSM path switches into S/U-mode.
 	 * This gate is currently fail-closed until the global proof exists.
 	 */
-	k3_keystone_a1_post_pmp_before_smode(scratch, hartid);
+	k3_keystone_a1_post_pmp_before_smode(scratch, hartid, retained);
 	rc = sm_init(false);
 	if (rc) {
 		sbi_printf("K3 Keystone: warm sm_init unavailable (error %d); S-mode admission denied\n", rc);
@@ -721,7 +736,10 @@ static void __noreturn init_warm_resume(struct sbi_scratch *scratch,
 
 #ifdef CONFIG_K3_KEYSTONE_SM
 	/* Never resume S-mode with a fresh unverified PMP layout. */
-	k3_keystone_a1_post_pmp_before_smode(scratch, hartid);
+	k3_keystone_a1_post_pmp_before_smode(scratch, hartid, false);
+	if (k3_pool_matches && (!k3_pool_admit || k3_pool_admit())) {
+		sbi_hart_hang();
+	}
 #endif
 
 #ifdef CONFIG_K3_KEYSTONE_SM
