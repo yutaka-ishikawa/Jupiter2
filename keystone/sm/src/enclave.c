@@ -533,7 +533,9 @@ create_enclave_internal(unsigned long *eidptr,
 
     // create a PMP region bound to the enclave
     ret = SBI_ERR_SM_ENCLAVE_PMP_FAILURE;
-    if (pmp_region_init_atomic(base, size, PMP_PRI_ANY, &region, 0)) {
+    pmp_rc = pmp_region_init_atomic(base, size, PMP_PRI_ANY, &region, 0);
+    if (pmp_rc) {
+	SM_TRACE_RESULT("CREATE EPM allocation rejected", pmp_rc);
 	goto free_backing_region;
     }
 
@@ -542,8 +544,10 @@ create_enclave_internal(unsigned long *eidptr,
      * expose ordinary host memory through that later root fallback.
      * Failure to allocate a separate entry must fail CREATE, not weaken it.
      */
-    if (pmp_region_init_atomic(utbase, utsize, utm_priority, &shared_region,
-			       0)) {
+    pmp_rc = pmp_region_init_atomic(utbase, utsize, utm_priority,
+				    &shared_region, 0);
+    if (pmp_rc) {
+	SM_TRACE_RESULT("CREATE UTM allocation rejected", pmp_rc);
 	goto free_region;
     }
 

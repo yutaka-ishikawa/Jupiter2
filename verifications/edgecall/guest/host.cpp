@@ -113,7 +113,8 @@ static void bad_return(void *buffer)
 #define EDGE_VERIFY_FREE_MEM_MIB 2
 #endif
 
-static int execute_guest(char **argv)
+static int
+execute_guest(char **argv, bool hold)
 {
     Keystone::Enclave instance;
     Keystone::Params params;
@@ -126,7 +127,15 @@ static int execute_guest(char **argv)
     result = instance.init(argv[1], argv[2], argv[3], params);
     if (result != Keystone::Error::Success) {
 	fprintf(stderr, "enclave init failed: %d\n", static_cast<int>(result));
-	return 1;
+	return hold ? 10 : 1;
+    }
+    if (hold) {
+	puts("FINALIZED");
+	fflush(stdout);
+	if (getchar() != 'R') {
+	    instance.destroy();
+	    return 2;
+	}
     }
     edge_call_init_internals(
 	reinterpret_cast<uintptr_t>(instance.getSharedBuffer()),
@@ -159,19 +168,22 @@ static int execute_guest(char **argv)
     return 0;
 }
 
-int main(int argc, char **argv)
+int
+main(int argc, char **argv)
 {
+    bool hold = argc == 5 && !strcmp(argv[4], "--hold");
+
     if (argc != 4 && argc != 5) {
-	fprintf(stderr, "usage: %s EAPP RUNTIME LOADER [--data-only]\n",
+	fprintf(stderr, "usage: %s EAPP RUNTIME LOADER [--data-only|--hold]\n",
 		argv[0]);
 	return 2;
     }
     if (argc == 5) {
-	if (strcmp(argv[4], "--data-only")) {
+	if (!hold && strcmp(argv[4], "--data-only")) {
 	    return 2;
 	}
 	require_probe = false;
-	printf("SKIP GUEST PMP isolation: explicit --data-only mode\n");
+	printf("SKIP GUEST PMP isolation: data-only mode\n");
     }
-    return execute_guest(argv);
+    return execute_guest(argv, hold);
 }

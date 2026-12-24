@@ -150,10 +150,10 @@ OpenSBI、SM を通す。UART で共通 16 枠、Keystone マスク 0x6000、枠
 | R3 非 NAPOT の単体要求 | 他の Enclave がない状態で TLS イメージと追加 48 MiB を指定し、単独で FINALIZE まで進める。参照総量は 54,185,984 bytes | DMA/CMA 確保成功後、TOR が必要な EPM の SM CREATE が PMP エラーで失敗 | 同じ要求を 64 MiB に丸め、16 ブロック境界で生成・破棄に成功 |
 | R4 TLS 統合 | 新しい起動で §6.1 の TLS サーバを起動し、Listening を確認したらクライアントを起動する。1,024 bytes × 100 往復を指定する | R3 と同条件ならサーバ生成で停止。クライアントは未到達と記録 | 両者の生存期間が重なり、双方向データ、回数、終了値が一致。終了後に再実行できる |
 
-**試験コード（新規仕様）**　`verifications/epm-pool/` の `run.py` に
+**試験コード** [ビルド・実行・判定手順](../../verifications/epm-pool/README.md)　　`verifications/epm-pool/` の `run.py` に
 `--mode baseline` と `--mode pool` を設ける。版によって期待値と必要な ABI 接続部だけを変え、
-同じ試験ソース・入力と手順を使用する。§6.1 の edgecall の小型 EApp とホストの初期化処理を
-`baseline.cpp` で流用する。R2 はパイプで A の生成完了と B の試行完了を同期し、
+同じ試験ソース・入力と手順を使用する。§6.1 の edgecall の小型 EApp とホストを R1・R2 に使用し、R3 の初期化を
+`baseline.cpp` で行う。R2 はパイプで A の生成完了と B の試行完了を同期し、
 B が成功した場合は B も保持してから両者を実行する。R2 は同時保持、P1 は別 hart での並列実行を検査する。
 R3 は SDK の初期化と破棄に限定し、R4 は実際の TLS ホストを使う。
 
