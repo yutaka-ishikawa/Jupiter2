@@ -36,13 +36,7 @@ epm_guest(const char *which)
     int fd, status;
     pid_t pid;
 
-    fd = open("/dev/console", O_RDWR);
-    if (fd < 0 || dup2(fd, STDOUT_FILENO) < 0 ||
-	dup2(fd, STDERR_FILENO) < 0) {
-	perror("console");
-	return 1;
-    }
-    close(fd);
+    /* Keep stdout and stderr on the IMA helper's /dev/kmsg descriptors. */
     fd = open("/keystone-driver.ko", O_RDONLY);
     if (fd < 0 || syscall(SYS_finit_module, fd, "", 0)) {
 	perror("Keystone module");

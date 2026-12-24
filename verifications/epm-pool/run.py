@@ -125,7 +125,7 @@ def main():
             if not old:
                 tls(stack, False)
     signal.alarm(0)
-    print("END", args.case, "PENDING UART AND KERNEL REVIEW")
+    print(f"END {args.case} PENDING UART AND KERNEL REVIEW")
 
 
 if __name__ == "__main__":

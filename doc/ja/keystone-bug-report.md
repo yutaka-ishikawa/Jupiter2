@@ -128,6 +128,8 @@
 | KSB-100 | Pico-ITX同梱FITで組み込みwatchdog初期化がpanic | `spa_wdt_probe()` が保護中のMPMU ARSRを読み出す。現行のMMIO仲介に該当レジスタがない | `223c5f2` でMMIO仲介を追加。実機でwatchdog初期化を通過しログインを確認。watchdogによるリセットは未試験 |
 | KSB-101 | 実機のfTPM TA配置直後にLinuxコマンドが起動不能になる | Rust coreutilsの `install -D` が `/lib` のリンクを実ディレクトリに置換し、動的ローダーへのパスを失う | ディレクトリ作成とファイル配置を分離。[復旧・再試験](#ksb-101) |
 | KSB-102 | Pico-ITXの同居RAM起動でU-BootがFDTメモリー予約に失敗する | 採取時のinitrd予約、framebuffer予約、RCPU1とM-modeの重複予約が同じ起動で警告になる | 古いinitrdとRCPU1の重複予約を生成時に除去。QEMUでfTPM・IMA回帰確認。framebufferと実機の警告消失は未確認。[詳細](#ksb-102) |
+| KSB-103 | K3 QEMU の EPM 試験で IMA 確認に失敗 | TMPFS 有効時に ramfs 限定ポリシーが一致しない | 試験用起動引数で ramfs を指定。[詳細](#ksb-103) |
+| KSB-104 | EPM ゲストが IMA 成功後に終了 | SBI earlycon で /dev/console の open が ENODEV | /dev/kmsg を継承。[詳細](#ksb-104) |
 | KSB-077 | KeystoneのPMP初期化で設定ビットが別の枠に残る | `pmp_init()` が `PMP_SET` の更新値をループ間で再利用 | K3で枠ごとの消去に修正、QEMUで枠13の拒否が解消 |
 | KSB-041 | attestor統合時に負荷・2 OCALLのループを削除 | samples統合の変更 | 復元済・Sstc on/off実QEMU PASS |
 
@@ -2335,3 +2337,27 @@ LMB上の競合元は未確定。Linux起動、Keystone、fTPM・IMAの動作は
 参照されていないRCPU1集約予約を除く修正を実装し、16 hart QEMUでルート切り替え後の
 fTPM・IMAのPCR 10照合が成功した。参照U-Bootの実機警告の消失は未検証。
 [予約とeFuse電源の修正案・判定方法](jupiter2-coexistence-16-pmp-plan.md#uboot-fdt-reservation-fix-plan)
+
+<a id="ksb-103"></a>
+### KSB-103 EPM 用 initramfs で IMA が測定されない
+
+- 対象は 597577fc の verifications/epm-pool/qemu.sh と EPM 用 Linux 構成。
+  scripts/tests/jupiter2-ftpm-ima.c の suite は RAMFS_MAGIC (0x858458f6)
+  の FILE_CHECK を測定する。元の IMA 専用カーネルは TMPFS 無効。
+- 混在構成の R3 で fTPM 準備は 0、ポリシー更新も完了したが、PCR の前後値は同じで
+  IMA_GUEST_RESULT=1 となり、Keystone 生成前に終了した。
+  CONFIG_TMPFS=y の Linux 6.18.3 は root と rootfstype の指定がなければ tmpfs を選ぶ
+  (init/do_mounts.c)。今回の試験環境の組み合わせに起因する。
+- EPM ゲストだけ rootfstype=ramfs を指定する。測定対象と合否条件は維持する。
+  [再試験記録](keystone-epm-qemu.md) を参照。
+
+<a id="ksb-104"></a>
+### KSB-104 EPM ゲストのコンソール再オープンが失敗する
+
+- 597577fc の verifications/epm-pool/qemu-guest.c が IMA 確認後に
+  /dev/console を開く。混在構成では SBI earlycon に UART が出ていても
+  Linux は初期コンソールを開けず、IMA_GUEST_RESULT=0 の直後に
+  「console: No such device」「EPM_RESULT R3 1」でドライバのロード前に終了した。
+- ゲスト側の出力先の選択が原因。scripts/tests/jupiter2-ftpm-ima.c が開いた
+  /dev/kmsg の標準出力と標準エラーをそのまま使う。
+  [再試験記録](keystone-epm-qemu.md) を参照。

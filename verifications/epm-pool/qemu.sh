@@ -72,7 +72,7 @@ image=$linux/arch/riscv/boot/Image
 sha256sum "$qemu" "$image" "$sbi" "$tee/out/core/tee.elf" "$driver" \
     "$tee/boot-pmp16-utm.dtb" "$tmp/go.dtb" "$tmp/init.cpio" "$stage/init" \
     "$stage/tee-supplicant" "$stage/lib/optee_armtz/$uuid.ta" >"$out/SHA256SUMS"
-args="console=ttyS0,115200 earlycon=sbi keep_bootcon printk.devkmsg=on rdinit=/init"
+args="console=ttyS0,115200 earlycon=sbi keep_bootcon printk.devkmsg=on rdinit=/init rootfstype=ramfs"
 args+=" cma=512M@4G-16G ima_hash=sha256 ima_test_ftpm=1 loglevel=8 -- $2"
 timeout "${TIMEOUT:-400}" "$qemu" -accel tcg,thread=multi -M "$machine" \
     -cpu rva23s64,k3-pmacfg=true,pmp=true,num-pmp-regions=16,pmp-granularity=16,sstc=on \
@@ -82,4 +82,5 @@ timeout "${TIMEOUT:-400}" "$qemu" -accel tcg,thread=multi -M "$machine" \
     tee "$out/uart.log"
 grep -q 'IMA_GUEST_RESULT=0' "$out/uart.log"
 grep -q "EPM_RESULT $2 0" "$out/uart.log"
+grep -q "END $2 PENDING UART AND KERNEL REVIEW" "$out/uart.log"
 echo 'Guest completed. Check UART for PMP configuration and failure cause.'
