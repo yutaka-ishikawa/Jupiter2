@@ -126,6 +126,9 @@ static int __init keystone_dev_init(void)
     struct resource pool;
 
     node = of_find_node_by_path("/reserved-memory/epm@160000000");
+    if (!node) {
+	node = of_find_node_by_path("/reserved-memory/epm@1,60000000");
+    }
     if (!node || !of_device_is_available(node) ||
 	!of_property_read_bool(node, "no-map") ||
 	of_property_read_bool(node, "reusable") ||
