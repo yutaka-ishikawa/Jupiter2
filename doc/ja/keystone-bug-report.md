@@ -128,8 +128,8 @@
 | KSB-100 | Pico-ITX同梱FITで組み込みwatchdog初期化がpanic | `spa_wdt_probe()` が保護中のMPMU ARSRを読み出す。現行のMMIO仲介に該当レジスタがない | `223c5f2` でMMIO仲介を追加。実機でwatchdog初期化を通過しログインを確認。watchdogによるリセットは未試験 |
 | KSB-101 | 実機のfTPM TA配置直後にLinuxコマンドが起動不能になる | Rust coreutilsの `install -D` が `/lib` のリンクを実ディレクトリに置換し、動的ローダーへのパスを失う | ディレクトリ作成とファイル配置を分離。[復旧・再試験](#ksb-101) |
 | KSB-102 | Pico-ITXの同居RAM起動でU-BootがFDTメモリー予約に失敗する | 採取時のinitrd予約、framebuffer予約、RCPU1とM-modeの重複予約が同じ起動で警告になる | 古いinitrdとRCPU1の重複予約を生成時に除去。QEMUでfTPM・IMA回帰確認。framebufferと実機の警告消失は未確認。[詳細](#ksb-102) |
-| KSB-103 | K3 QEMU の EPM 試験で IMA 確認に失敗 | TMPFS 有効時に ramfs 限定ポリシーが一致しない | 試験用起動引数で ramfs を指定。[詳細](#ksb-103) |
-| KSB-104 | EPM ゲストが IMA 成功後に終了 | SBI earlycon で /dev/console の open が ENODEV | /dev/kmsg を継承。[詳細](#ksb-104) |
+| KSB-103 | K3 QEMU の EPM 試験で IMA 確認に失敗 | TMPFS 有効時に ramfs 限定ポリシーが一致しない | f6e6de4a で ramfs を指定。混在 QEMU で PCR 更新を確認。[詳細](#ksb-103) |
+| KSB-104 | EPM ゲストが IMA 成功後に終了 | SBI earlycon で /dev/console の open が ENODEV | f6e6de4a で /dev/kmsg を継承。混在 QEMU で R3・R4 の CREATE 到達を確認。[詳細](#ksb-104) |
 | KSB-077 | KeystoneのPMP初期化で設定ビットが別の枠に残る | `pmp_init()` が `PMP_SET` の更新値をループ間で再利用 | K3で枠ごとの消去に修正、QEMUで枠13の拒否が解消 |
 | KSB-041 | attestor統合時に負荷・2 OCALLのループを削除 | samples統合の変更 | 復元済・Sstc on/off実QEMU PASS |
 

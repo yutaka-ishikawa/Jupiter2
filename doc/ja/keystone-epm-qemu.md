@@ -2,7 +2,7 @@
 
 [設計書 §5.0](keystone-epm-pool.md) の現行版を対象とする。
 [試験手順](../../verifications/epm-pool/README.md) の基準は Jupiter2 c9381ae。
-この時点で R1〜R4 は未実行。2 個目の生成制限は未確認。
+混在構成で R3・R4 の生成失敗を再現した。TLS は 1 個目で失敗するため、2 個目の制約は R2 で独立に判定する。
 
 ## 準備段階で確認したこと
 
@@ -49,3 +49,38 @@ R3 はネットワーク不要、R4 は lo を有効にする。
 ```text
 [K3-PMP] root plan regular=13 opensbi-mask=0x9fff keystone-mask=0x6000 free=2
 ```
+
+## R3・R4 の実行障害と修正
+
+試験コード 597577fc の初回 R3 では fTPM 準備が成功しても PCR 10 の値が変わらず、
+IMA_GUEST_RESULT=1 で終了した。CONFIG_TMPFS=y の初期ファイルシステムは
+ramfs 限定の IMA ポリシーと一致しなかった。rootfstype=ramfs を指定すると
+/ima-probe の測定と PCR 更新に成功し、次に /dev/console の open が ENODEV で失敗した。
+SBI earlycon への出力には IMA 用に開いた /dev/kmsg を引き継いだ。
+[修正 f6e6de4a](https://github.com/yutaka-ishikawa/Jupiter2/commit/f6e6de4a) は
+試験環境を修正した。SM の保護ポリシー、EPM の大きさ、TLS のコードは変更していない。
+詳しくは [KSB-103](keystone-bug-report.md#ksb-103) と [KSB-104](keystone-bug-report.md#ksb-104) を参照。
+
+### 16/32 枠混在での再試験
+
+K3 QEMU 11.1.3、16 hart、RAM 2 GiB、CMA 512 MiB、Linux 6.18.3。
+各試験で起動し直し、OP-TEE、fTPM、IMA の動作と全 hart の PMP を照合した。
+hart 0〜7 は 16 枠、8〜15 は 32 枠で、共通 16 枠、UTM 兼用枠 14 を確認した。
+リンク先は UART 抜粋とハッシュ。EPM_RESULT の 0 は現行版の期待した失敗経路を確認した意味である。
+
+| 試験 | Linux の EPM 確保 | SM とホストの結果 |
+|---|---|---|
+| [R3](../evidence/keystone-epm-qemu/mixed-R3.txt) | DMA/CMA、0x124900000、54,120,448 bytes | CREATE EPM allocation rejected rc=100023 → SBI 100003 → TLS init=3 |
+| [R4](../evidence/keystone-epm-qemu/mixed-R4.txt) | DMA/CMA、0x124900000、54,120,448 bytes | 同じ拒否 → ptapi_create failed (3)。Listening 前に終了。クライアント未起動 |
+
+### 拒否の原因
+
+54,120,448 bytes は 2 の冪ではなく、NAPOT 1 枠で表現できない。
+[SM の pmp.c](../../keystone/sm/src/pmp.c) の tor_region_init は PMP_PRI_ANY で
+get_conseq_free_reg_idx を呼ぶ。K3 の UTM ガードが有効な場合、この関数は
+連続 2 枠を返さない。13 と 14 のうち 14 は DCIU 保護と UTM に使うためである。
+この経路は SBI_ERR_SM_PMP_REGION_MAX_REACHED (100023) となり、
+[enclave.c](../../keystone/sm/src/enclave.c) は EPM 登録段階で PMP_FAILURE (100003) を返す。
+全 hart への PMP 更新や TLS ハンドシェイクに進む前の失敗である。
+TLS の通信遅延と帯域は未測定。プール実装後は同じ入力で 64 MiB の割り当てと
+サーバ・クライアントの同時実行を別途確認する。
