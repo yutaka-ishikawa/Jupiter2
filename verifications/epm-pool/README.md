@@ -60,3 +60,5 @@ cat "$out/guest"
 
 プール実装後は mode=pool に変更する。R2 は両方の FINALIZED 後に A、B の順に実行する。
 ID と物理領域の分離、R3 の 64 MiB 整列・16 ブロック確保も割り当てログで確認する。
+
+[ K3 QEMU での再現試験の記録](../../doc/ja/keystone-epm-qemu.md)
