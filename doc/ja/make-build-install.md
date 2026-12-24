@@ -52,7 +52,7 @@ installは古い成果物の鮮度まで判定しません。ソース変更後�
 | `K3_BUILD_DIR` | `.build-k3` | QEMU・Linux・OpenSBIのビルド出力先 |
 | `KEYSTONE_BUILD_DIR` | `.build-keystone` | SDK、ドライバ、ステージング等の出力先 |
 | `OPTEE_CLIENT_OUT` | `.build-k3/optee-coexist/client/usr` | 同居試験に使うRV64用 `include/tee_client_api.h` と `lib/libteec.a` の親ディレクトリ |
-| `KEYSTONE_SM_OPT_LEVEL` | `2` | SMの最適化レベル。 `0`、`1`、`2`、`3`、`s`、`z` |
+| `KEYSTONE_SM_OPT_LEVEL` | `z` | SMの最適化レベル。 `0`、`1`、`2`、`3`、`s`、`z` |
 | `ROOTFS_ARCHIVE` | 空 | カスタムrootfsアーカイブのパス |
 | `ROOTFS_SHA256` | 空 | カスタムrootfsアーカイブの検証用SHA-256 |
 
@@ -255,15 +255,18 @@ Eyrie作業ディレクトリは`.build-keystone/sample-runtimes/{hello,hello-na
 
 ## SMの最適化レベル
 
-通常の`make opensbi`、`make sm`、`make keystone`はSMを`-O2`でコンパイルする。
-Makefileは`KEYSTONE_SM_OPT_LEVEL ?= 2`をexportし、SM build scriptと直接compile scriptも
-未指定時に2を使う。通常のイメージ作成に実験用compiler wrapperは不要。
+通常の`make opensbi`、`make sm`、`make keystone`はSMを`-Oz`でコンパイルする。
+Makefileは`KEYSTONE_SM_OPT_LEVEL ?= z`をexportし、SM build scriptと直接compile scriptも
+未指定時にzを使う。通常のイメージ作成に実験用compiler wrapperは不要。
+K3 の Keystone 組み込み時は OpenSBI 本体も通常は `-Oz` でコンパイルし、リンクに `--gc-sections --hash-style=gnu` を使う。
+`KEYSTONE_SM_OPT_LEVEL` の上書きは SM だけに適用する。
+旧版からの初回更新時は、OpenSBI の古い `-O2` オブジェクトの再利用を避けるため、未使用の出力先で `make opensbi K3_BUILD_DIR="$PWD/.build-k3-oz"` を実行する。
 
 ```bash
 make opensbi JOBS=4
 # 診断・比較用。0/1/2/3/s/zのみ指定できる。
 make opensbi JOBS=4 KEYSTONE_SM_OPT_LEVEL=0
-# 既定のO2へ戻す
+# 既定のOzへ戻す
 make opensbi JOBS=4
 ```
 

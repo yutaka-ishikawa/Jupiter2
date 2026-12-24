@@ -30,7 +30,7 @@ def main():
     p.add_argument('--output', type=pathlib.Path, required=True)
     p.add_argument('--compiler', default='clang')
     p.add_argument('--opt-level', choices=['0', '1', '2', '3', 's', 'z'],
-                   default='2', help='SM optimization level (default: 2)')
+                   default='z', help='SM optimization level (default: z)')
     p.add_argument('--pmp-profile', choices=['mixed', 'qemu16'], default='mixed',
                    help='Hardware inventory: 16/32 mixed (default), or strict QEMU16')
     p.add_argument('--dev-embedded-key', action='store_true',

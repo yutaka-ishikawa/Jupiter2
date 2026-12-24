@@ -417,6 +417,9 @@ ARFLAGS		=	rcs
 
 ELFFLAGS	+=	$(USE_LD_FLAG)
 ELFFLAGS	+=	-Wl,--gc-sections
+ifneq ($(strip $(KEYSTONE_K3_SM_LINK_PROBE)),)
+ELFFLAGS	+=	-Wl,--hash-style=gnu
+endif
 ifeq ($(OPENSBI_LD_EXCLUDE_LIBS),y)
 ELFFLAGS	+=	-Wl,--exclude-libs,ALL
 endif
@@ -438,6 +441,8 @@ DTSCPPFLAGS	=	$(CPPFLAGS) -nostdinc -nostdlib -fno-builtin -D__DTS__ -x assemble
 ifneq ($(DEBUG),)
 CFLAGS		+=	-O0
 ELFFLAGS	+=	-Wl,--print-gc-sections
+else ifneq ($(strip $(KEYSTONE_K3_SM_LINK_PROBE)),)
+CFLAGS		+=	-Oz
 else
 CFLAGS		+=	-O2
 endif
