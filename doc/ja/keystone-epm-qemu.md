@@ -2,7 +2,34 @@
 
 [設計書 §5.0](keystone-epm-pool.md) の現行版を対象とする。
 [試験手順](../../verifications/epm-pool/README.md) の基準は Jupiter2 c9381ae。
-混在構成で R3・R4 の生成失敗を再現した。TLS は 1 個目で失敗するため、2 個目の制約は R2 で独立に判定する。
+**現行版の制約を 2 通り再現した。** R2 は A の生存中に B の生成が失敗する。
+R3・R4 は他の Enclave がなくても TLS 用の 1 個目が失敗する。
+両者とも EPM の物理メモリ確保後に SM が拒否した。
+
+## 現行版の結果一覧
+
+Jupiter2 f6e6de4a の試験用 init と run.py を使用。混在は 16/32 枠、均一は全 hart 16 枠。
+全 8 起動で [IMA 検証](../../scripts/tests/jupiter2-ftpm-ima-verify.py) の early モードを実行し、
+16 CPU 起動、fTPM 準備、プローブの SHA-256、PCR 10 の拡張と電源断を照合した。
+「一致」は現行版の再現条件との一致で、プール実装後の合格ではない。
+
+| UART | 期待値 | 実測 | 判定 |
+|---|---|---|---|
+| [混在 R1](../evidence/keystone-epm-qemu/mixed-R1.txt) | 逐次成功 | A、B とも 0x123800000、各 4 MiB | 一致 |
+| [均一 R1](../evidence/keystone-epm-qemu/uniform16-R1.txt) | 逐次成功 | A、B とも 0x105400000、各 4 MiB | 一致 |
+| [混在 R2](../evidence/keystone-epm-qemu/mixed-R2.txt) | 同時保持時のみ B 拒否 | A 0x105000000、B 0x123400000、B 再試行 0x105000000 成功 | 一致 |
+| [均一 R2](../evidence/keystone-epm-qemu/uniform16-R2.txt) | 同時保持時のみ B 拒否 | A 0x123800000、B 0x123400000、B 再試行 0x123800000 成功 | 一致 |
+| [混在 R3](../evidence/keystone-epm-qemu/mixed-R3.txt) | TLS 単体拒否 | SM 100023 → SBI 100003、TLS init=3 | 一致 |
+| [均一 R3](../evidence/keystone-epm-qemu/uniform16-R3.txt) | TLS 単体拒否 | SM 100023 → SBI 100003、TLS init=3 | 一致 |
+| [混在 R4](../evidence/keystone-epm-qemu/mixed-R4.txt) | サーバ生成拒否 | ptapi_create failed (3)、クライアント未起動 | 一致 |
+| [均一 R4](../evidence/keystone-epm-qemu/uniform16-R4.txt) | サーバ生成拒否 | ptapi_create failed (3)、クライアント未起動 | 一致 |
+
+R1 は A と B を順番に破棄するため同じアドレスを再利用できる。
+R2 では A の FINALIZED 後、B が別の 4 MiB を確保した段階で SM 100023、SBI 100003。
+A の実行と破棄後には B の生成、実行、破棄が成功した。成功した各実行で OCALL 8 往復を確認した。
+UTM ガード有効時に get_free_reg_idx は枠 14 を除外する。A が枠 13 を占有する間、
+B の NAPOT 用に使える枠はない。これは同時保持の試験であり、別 hart の同時実行や
+メモリ分離の検証は含まない。
 
 ## 準備段階で確認したこと
 

@@ -80,7 +80,7 @@ timeout "${TIMEOUT:-400}" "$qemu" -accel tcg,thread=multi -M "$machine" \
     -dtb "$tmp/go.dtb" -bios "$sbi" -kernel "$image" -initrd "$tmp/init.cpio" \
     -append "$args" -device "loader,file=$tee/out/core/tee.elf" </dev/null 2>&1 |
     tee "$out/uart.log"
-grep -q 'IMA_GUEST_RESULT=0' "$out/uart.log"
+python3 "$root/scripts/tests/jupiter2-ftpm-ima-verify.py" early "$out/uart.log" "$stage/ima-probe"
 grep -q "EPM_RESULT $2 0" "$out/uart.log"
 grep -q "END $2 PENDING UART AND KERNEL REVIEW" "$out/uart.log"
 echo 'Guest completed. Check UART for PMP configuration and failure cause.'
