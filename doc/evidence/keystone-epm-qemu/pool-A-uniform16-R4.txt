@@ -1,0 +1,91 @@
+# K3 QEMU uniform16-R4 UART excerpt
+4f568921a3853a4f5cf7dba3bd185caf30a5097c22d563be577113bfbb4b2dc9  uart.log
+[EPM] hart=0 pool deny verified
+[EPM] hart=3 pool deny verified
+[EPM] hart=1 pool deny verified
+[EPM] hart=2 pool deny verified
+[EPM] hart=9 pool deny verified
+[EPM] hart=8 pool deny verified
+[EPM] hart=5 pool deny verified
+[EPM] hart=7 pool deny verified
+[EPM] hart=6 pool deny verified
+[EPM] hart=4 pool deny verified
+[EPM] hart=10 pool deny verified
+[EPM] hart=13 pool deny verified
+[EPM] hart=15 pool deny verified
+[EPM] hart=14 pool deny verified
+[EPM] hart=11 pool deny verified
+[EPM] hart=12 pool deny verified
+[K3-PMP] PMP retained on restarted hart=1
+[EPM] hart=1 pool deny verified
+[K3-PMP] PMP retained on restarted hart=2
+[EPM] hart=2 pool deny verified
+[K3-PMP] PMP retained on restarted hart=3
+[EPM] hart=3 pool deny verified
+[K3-PMP] PMP retained on restarted hart=4
+[EPM] hart=4 pool deny verified
+[K3-PMP] PMP retained on restarted hart=5
+[EPM] hart=5 pool deny verified
+[K3-PMP] PMP retained on restarted hart=6
+[EPM] hart=6 pool deny verified
+[K3-PMP] PMP retained on restarted hart=7
+[EPM] hart=7 pool deny verified
+[K3-PMP] PMP retained on restarted hart=8
+[EPM] hart=8 pool deny verified
+[K3-PMP] PMP retained on restarted hart=9
+[EPM] hart=9 pool deny verified
+[K3-PMP] PMP retained on restarted hart=10
+[EPM] hart=10 pool deny verified
+[K3-PMP] PMP retained on restarted hart=11
+[EPM] hart=11 pool deny verified
+[K3-PMP] PMP retained on restarted hart=12
+[EPM] hart=12 pool deny verified
+[K3-PMP] PMP retained on restarted hart=13
+[EPM] hart=13 pool deny verified
+[K3-PMP] PMP retained on restarted hart=14
+[EPM] hart=14 pool deny verified
+[K3-PMP] PMP retained on restarted hart=15
+[EPM] hart=15 pool deny verified
+[    0.596425] smp: Brought up 1 node, 16 CPUs
+[   64.862833] IMA_GUEST_RESULT=0
+[   75.154484] QEMU CLOCK before=73 after=1798076509
+[SM-TRACE] hart=6 sbi.enter a=2007 b=0xffffffff800122aa
+[EPM] eid=0 request=54132736 first=0 blocks=16
+[SM-TRACE] hart=6 CREATE hash end rc=0
+[   78.948496] Listening 44087
+[SM-TRACE] hart=7 sbi.enter a=2007 b=0xffffffff800122aa
+[EPM] eid=1 request=54132736 first=16 blocks=16
+[SM-TRACE] hart=7 CREATE hash end rc=0
+[EPM] eid=0 released
+[EPM] eid=1 released
+[   89.927372] client TLSv1.3 TLS_AES_256_GCM_SHA384 size=1024 count=100
+[   89.927372] Bandwidth: 0.085 MB/s (0.677 Mbit/s)
+[   89.955094] server TLSv1.3 TLS_AES_256_GCM_SHA384 size=1024 count=100
+[SM-TRACE] hart=6 sbi.enter a=2007 b=0xffffffff800122aa
+[EPM] eid=0 request=54132736 first=0 blocks=16
+[SM-TRACE] hart=6 CREATE hash end rc=0
+[   91.826067] Listening 39779
+[SM-TRACE] hart=7 sbi.enter a=2007 b=0xffffffff800122aa
+[EPM] eid=1 request=54132736 first=16 blocks=16
+[SM-TRACE] hart=7 CREATE hash end rc=0
+[EPM] eid=0 released
+[EPM] eid=1 released
+[  101.873428] client TLSv1.3 TLS_AES_256_GCM_SHA384 size=1024 count=100
+[  101.873428] Bandwidth: 0.077 MB/s (0.613 Mbit/s)
+[  101.884194] server TLSv1.3 TLS_AES_256_GCM_SHA384 size=1024 count=100
+[  101.892494] END R4 PENDING UART AND KERNEL REVIEW
+[  102.183762] EPM_RESULT R4 0
+[  102.608444] reboot: Power down
+# PASS: IMA SHA-256 extension matches fTPM PCR 10
+# input SHA256
+64fbf2f9a11367154afa2b3cdf7f79132a642b299e4ee0718a3f8f761077a27e  qemu-system-riscv64
+13e3302b26b334121cd6452630e39e215c41a28ecde8b519dfbf24aee7ef0141  Image
+6c20c2f316c7ca432614d028eef6e932193b66b429c56dc854c5fcaae768d3b7  fw_dynamic.bin
+da75ad15666f9f93021ce096d29ed9d6c253b1779b13690115bab208f47c9584  tee.elf
+ac0dd3b9856ef89b5c1bd163eed41aebf81f875d624a7c3194bf4a77fd2b9bd4  keystone-driver.ko
+df78c9dca73f6c62619c53109801cca4f37a921c1315bbc0dd4f66ea27eab6cf  boot-pmp16-utm.dtb
+7b7cb2a6842593d8e96abfe1d5a964fdbc80d22fec833aa789d45fe53a01f10a  go.dtb
+1b6e57d608cc51260f99c4592db445439cf5490ae93e44bf8fce72b979bbf63a  init.cpio
+43500397d77a419206d89d3b6dd309838c8560e7b9db64d4b9e48d3ec306e1e6  init
+3503c7c3d8158bdfc0c89a029db94db9b8c3e503e02e964c5a627afc2c4a7fb7  tee-supplicant
+1089aec41405c2e562cd72bfb3bbd32deaee48bcc19e18992f6f012960b8c489  bc50d971-d4c9-42c4-82cb-343fb7f37896.ta

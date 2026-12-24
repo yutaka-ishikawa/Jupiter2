@@ -1,0 +1,26 @@
+# Non-pool mixed R2. Expected rejection of second CREATE.
+27b9d1e32589423a65cddf078c94daf70188c3f840b264b2629e8bf8493cf342  uart.log
+[    0.312046] smp: Brought up 1 node, 16 CPUs
+[   59.478141] IMA_GUEST_RESULT=0
+[   69.287744] keystone_enclave: EPM allocated: 4194304 bytes at 123400000 (buddy)
+[SM-TRACE] hart=3 CREATE hash end rc=0
+[   69.469307] keystone_enclave: EPM allocated: 4194304 bytes at 123000000 (buddy)
+[SM-TRACE] hart=5 CREATE EPM allocation rejected rc=100023
+[   69.479505] keystone_enclave: keystone_create_enclave: SBI call failed with error code 100003
+[   69.767657] keystone_enclave: EPM allocated: 4194304 bytes at 123400000 (buddy)
+[SM-TRACE] hart=3 CREATE hash end rc=0
+[   70.006050] END R2 PENDING UART AND KERNEL REVIEW
+[   70.158648] EPM_RESULT R2 0
+[   70.953323] reboot: Power down
+# input SHA256
+64fbf2f9a11367154afa2b3cdf7f79132a642b299e4ee0718a3f8f761077a27e  qemu-system-riscv64
+13e3302b26b334121cd6452630e39e215c41a28ecde8b519dfbf24aee7ef0141  Image
+ed76d1fa02c374badce5f5b71ab809b08db8ee0ec545be908eb278bca0da1bfb  fw_dynamic.bin
+da75ad15666f9f93021ce096d29ed9d6c253b1779b13690115bab208f47c9584  tee.elf
+074d698369fcf13f57fee9a6a304b8b727fcbcf6c4c24398ba0b76acb3a2f88c  base-driver.ko
+df78c9dca73f6c62619c53109801cca4f37a921c1315bbc0dd4f66ea27eab6cf  boot-pmp16-utm.dtb
+b8931e47b5b419ddd48824dbc041961ad8d8a1b4f1489053e8e22947ac6fbd9b  go.dtb
+5a5cbb1520c9ea929cdc0b2b08e645b8318a1d98ab8111debc09f6f54809a43c  init.cpio
+43500397d77a419206d89d3b6dd309838c8560e7b9db64d4b9e48d3ec306e1e6  init
+3503c7c3d8158bdfc0c89a029db94db9b8c3e503e02e964c5a627afc2c4a7fb7  tee-supplicant
+1089aec41405c2e562cd72bfb3bbd32deaee48bcc19e18992f6f012960b8c489  bc50d971-d4c9-42c4-82cb-343fb7f37896.ta

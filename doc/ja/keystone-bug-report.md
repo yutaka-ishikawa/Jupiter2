@@ -130,7 +130,12 @@
 | KSB-102 | Pico-ITXの同居RAM起動でU-BootがFDTメモリー予約に失敗する | 採取時のinitrd予約、framebuffer予約、RCPU1とM-modeの重複予約が同じ起動で警告になる | 古いinitrdとRCPU1の重複予約を生成時に除去。QEMUでfTPM・IMA回帰確認。framebufferと実機の警告消失は未確認。[詳細](#ksb-102) |
 | KSB-103 | K3 QEMU の EPM 試験で IMA 確認に失敗 | TMPFS 有効時に ramfs 限定ポリシーが一致しない | f6e6de4a で ramfs を指定。混在 QEMU で PCR 更新を確認。[詳細](#ksb-103) |
 | KSB-104 | EPM ゲストが IMA 成功後に終了 | SBI earlycon で /dev/console の open が ENODEV | f6e6de4a で /dev/kmsg を継承。混在 QEMU で R3・R4 の CREATE 到達を確認。[詳細](#ksb-104) |
-| KSB-105 | EPM プール試作で CPU 1〜15 が起動しない | 再起動時に保持した PMP 13 を空き枠検査が拒否 | 未解決。[詳細](#ksb-105) |
+| KSB-105 | EPM プールで CPU 1〜15 が起動しない | 保持された PMP 13 を空き枠検査が拒否 | 19a695d6、QEMU で全 16 CPU の起動確認。[詳細](#ksb-105) |
+| KSB-106 | CREATE 記述子のアドレス種別 | S モード仮想アドレスを物理範囲検査 | 19a695d6、SBI 2007 の生成を確認。[詳細](#ksb-106) |
+| KSB-107 | R4 の TLS 証明書検証に失敗 | ゲスト時計が 1970 年 | 91f50634、試験用時刻設定。[詳細](#ksb-107) |
+| KSB-108 | R4 で RTT 計測が失敗 | FP コンテキストの保存漏れ | 91f50634、プール版で保存・復元。[詳細](#ksb-108) |
+| KSB-109 | R4 同時破棄時に EAGAIN | SM の更新予約が競合 | 91f50634、プール版で期限付き再試行。[詳細](#ksb-109) |
+| KSB-110 | QEMU が別名のドライバをロードできない | initramfs に元の名前で格納 | bfd21159、別名での比較試験に成功。[詳細](#ksb-110) |
 | KSB-077 | KeystoneのPMP初期化で設定ビットが別の枠に残る | `pmp_init()` が `PMP_SET` の更新値をループ間で再利用 | K3で枠ごとの消去に修正、QEMUで枠13の拒否が解消 |
 | KSB-041 | attestor統合時に負荷・2 OCALLのループを削除 | samples統合の変更 | 復元済・Sstc on/off実QEMU PASS |
 
@@ -2369,5 +2374,53 @@ fTPM・IMAのPCR 10照合が成功した。参照U-Bootの実機警告の消失�
 K3 QEMU mixed R2 で、Keystone SM が設定した PMP 13 が再起動後も残り、
 OpenSBI の sbi_hart.c の空き枠検査が失敗する。sbi_init.c の A1-E で停止し、
 Linux は 1 CPU のみで起動、最初の CREATE が 100100 で失敗した。
-ローカルのプール統合に伴う未解決問題。実機は未確認。
+ローカルのプール統合で発生。19a695d6 で保持時の厳密な照合と保護の維持を実装。混在・均一 QEMU で全 16 CPU が起動。実機は未確認。
 [試験条件・対策案](keystone-epm-progress.md)と[UART 抜粋](../evidence/keystone-epm-qemu/pool-mixed-R2.txt)を参照。
+
+<a id="ksb-106"></a>
+### KSB-106 プール用 CREATE の記述子
+
+keystone/linux-keystone-driver/keystone-sbi.c が渡すカーネルスタックの
+仮想アドレスを keystone/sm/src/sm-sbi.c が物理 RAM の範囲検査に渡していた。
+試作コードの静的確認で発見。KSB-105 修正前にはこの検査まで到達していない。
+19a695d6 で copy_to_sm による記述子の取得後に staging・UTM の物理範囲を検査。
+QEMU で SBI 2007 が成功した。異常ポインタの網羅試験は未実施。
+
+<a id="ksb-107"></a>
+### KSB-107 QEMU の R4 証明書検証
+
+試験用 Linux の CLOCK_REALTIME が起動後 49 秒の UNIX 時刻を示した。
+TLS クライアントが certificate verify failed で停止。91f50634 で
+verifications/epm-pool/qemu.sh と run.py が R4 のみ試験ホストの時刻を設定し、
+localhost の検証を有効にしたまま TLS 1.3 接続を確認。実機の時計は対象外。
+
+<a id="ksb-108"></a>
+### KSB-108 Enclave 切替時の FP 状態
+
+混在 R4 で 100 往復後に Insufficient timer resolution を観測。
+keystone/sm/src/thread.c は FS ビットを扱うが f0〜f31 と fcsr を交換せず、
+再開・hart 移動時の値を保証できなかった。91f50634 でプール版 RV64D のみ
+thread.h のスレッド状態を拡張し、初期化と交換を追加した。再試験で計測完了。
+計測失敗の単独原因かは未確定。全レジスタの個別照合、ベクトル状態、
+実機および従来構成は未検証。上流への帰属は未判定。
+
+<a id="ksb-109"></a>
+### KSB-109 二つの TLS Enclave の同時破棄
+
+K3 の更新予約中に別 hart の DESTROY が SBI_EINVALID_STATE（-10）となり、
+keystone/linux-keystone-driver/keystone-ioctl.c が EAGAIN を返して
+PTAPI が異常終了。91f50634 でプール版の処理開始前の拒否だけを 20 ms 間隔、
+最長約 10 秒で再試行する。期限後の EAGAIN と close 時の遅延回収は維持。
+混在 R4 で競合後の両領域解放と再利用を確認。長時間の競合は未試験。
+失敗時には fTPM の SUBMIT_COMMAND エラーも観測した。因果関係は未確定。
+[試験結果と UART](keystone-epm-progress.md)を参照。
+
+<a id="ksb-110"></a>
+### KSB-110 QEMU 試験用ドライバの格納名
+
+比較試験で DRIVER に base-driver.ko を指定すると、qemu.sh がその名前のまま
+initramfs にコピーし、qemu-guest.c が /keystone-driver.ko を開けず
+Keystone module: No such file or directory で終了した。
+bfd21159 でコピー先を固定し、同じ別名のドライバで
+[混在 R2 の対照試験](../evidence/keystone-epm-qemu/pool-A-legacy-R2.txt)が完了した。
+試験ツール固有の問題で実機のロードには影響しない。
